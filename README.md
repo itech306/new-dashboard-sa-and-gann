@@ -56,6 +56,16 @@ Naya IPO aaye to page ke neeche "Sector file me nahi mile" panel me dikhega. "CS
 `history.csv.gz` ab repo me commit nahi hoti, GitHub Actions cache me rehti hai (roz chalne se cache zinda rehta hai). Kabhi cache hat jaye to agla run ~750 din ka data dobara download karega (30-40 min), kuch kharab nahi hota.
 
 
+### Delayed EP, CT, Reversal (condition toggles)
+
+- **Screener** dropdown me Breakout Retest B ke neeche: **Delayed EP** (`dep`), **CT** (`ct`), **Reversal** (`rev`). Daily, koi cool-off nahi, `screeners.py` me.
+- Page par har screener ke upar **Conditions** panel hai: har condition ka on/off switch. OFF = Chartink jaisa "condition ignore". "ANY 1 of" group (jaise Liquidity) me ek leaf OFF karne par wo OR se hat jaata hai, poora group OFF karne par group ignore hota hai. Sab ON = bilkul Chartink query. "All on" se reset. Switches browser me yaad rehte hain.
+- Jis hit me koi (OFF) condition fail hoti hai uske stock par amber **SKIPS ...** badge aata hai.
+- JSON me in 3 screeners ki rows ke aakhir me ek bitmask hota hai (bit i = leaf i pass). `screeners.py` ka `TOGGLE_MAX_MISS = 1` matlab: wo rows bhi save hoti hain jo ek condition-group fail karti hain. Isliye ek group OFF karne par poora result milta hai; 2 groups OFF karoge to page warning dikhata hai (chaho to `TOGGLE_MAX_MISS = 2` kar do, JSON badi hogi).
+- Leaf/group ka order `screeners.py` ke `toggle_screener(...)` aur `index.html` ke `CND` me same hona chahiye.
+- CT me Chartink ki range-contraction wali "aaj YA (aaj AUR kal)" shart math me sirf "aaj" hi hai, isliye page par ek hi switch hai.
+- Liquidity (teeno me): 20-din avg turnover > 20 cr YA aaj ka turnover > 10 cr.
+
 ## Gann Screener (gann.html)
 
 Pine script "price and time by sourav karhana" ke Module 1 (Price-to-Time) aur Module 2 (3-6-9 Time Cluster) ka screener. Data `gann_data.json` me hai, jo `update.py` roz banata hai.
