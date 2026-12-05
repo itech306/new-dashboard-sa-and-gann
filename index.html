@@ -155,6 +155,17 @@ details.gd summary{cursor:pointer;padding:12px 0;font-weight:600;font-size:16px}
 .gn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px}.gc{text-align:right;font-size:13.5px;min-width:86px}.gc em{font-style:normal;color:var(--acc2);font-size:12px}
 .gb2{display:flex;height:11px;border-radius:9px;background:var(--bg2);overflow:hidden}.gb2 i{height:100%;display:block}.gb2 .o{background:var(--acc)}.gb2 .o.un{background:var(--c-Overbought)}.gb2 .p{background:var(--acc2)}
 .legend i.k1{background:var(--acc)}.legend i.k2{background:var(--acc2)}.badge.ipo{background:var(--acc2)}.badge.fo{background:var(--c-Overbought)}.badge.cb{background:var(--dn)}.tgp{display:inline-flex;align-items:center;gap:7px}.tl{font-size:12px;color:var(--mut);white-space:nowrap}
+.cn{gap:12px}.cn-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}.cn-h h2{font-size:16px}.cn-h .sub{font-size:12.5px;font-weight:400;margin-left:6px}
+.cn-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
+.cn-g{border:1px solid var(--line);border-radius:14px;padding:4px 14px;background:var(--bg2);display:flex;flex-direction:column;align-self:start}
+.cn-gt{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0 5px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.cn-r{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:9px 0;font-size:13.5px;line-height:1.4}.cn-r+.cn-r{border-top:1px solid var(--line)}
+.cn-r.off .cn-l{opacity:.45;text-decoration:line-through}.cn-g.off .cn-r{opacity:.55}
+.sw{flex:none;width:40px;height:24px;border-radius:999px;border:1px solid var(--line);background:var(--bg);position:relative;cursor:pointer;padding:0;transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--mut);transition:left .2s,background .2s}
+.sw[aria-checked=true]{background:linear-gradient(135deg,var(--acc),var(--acc2));border-color:transparent}.sw[aria-checked=true]::after{left:19px;background:#04120f}
+.sw:focus-visible,.more:focus-visible{outline:2px solid var(--acc);outline-offset:2px}.more:disabled{opacity:.4;cursor:default}
+.cn-w{margin:0;font-size:12.5px;color:var(--dn)}
 #sc-head th{cursor:pointer;user-select:none}#sc-head th:hover{color:var(--fg)}.ar{color:var(--acc)}
 .landing{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.9fr);gap:28px;align-items:center;padding:24px 4px 8px}
 .landing h1{font-size:clamp(34px,6vw,62px);line-height:1.05;letter-spacing:-.04em;margin:14px 0 12px}.landing h1 .g1{color:var(--acc2)}.landing h1 .g2{color:var(--acc)}
@@ -321,6 +332,7 @@ details.gd summary{cursor:pointer;padding:12px 0;font-weight:600;font-size:16px}
   <div class="dpbar" id="dpbar" hidden><span>Results as of</span><button class="more" id="dp-p" type="button" aria-label="Previous trading day">◀</button><input type="date" id="dp-i" aria-label="Pick a date"><button class="more" id="dp-n" type="button" aria-label="Next trading day">▶</button><button class="more" id="dp-l" type="button">Latest</button><span id="dp-note"></span><span class="dlg" id="dlg" title="Move after the signal day (the row's date), measured from that day's close. Dots only appear once later prices exist."><span><i class="dt o"></i>13%+ in 5d</span><span><i class="dt r"></i>20%+ in 5d</span><span><i class="dt p"></i>50%+ in 14d</span><span><i class="dt y"></i>50%+ in 40d</span></span></div>
   <div class="view" id="v-scr" hidden>
     <div class="vh"><div><h1 id="sc-t"></h1><p id="sc-d"></p></div><div class="tools"><div class="seg" id="sc-per"></div><div class="seg" id="sc-ipo"></div><div class="seg" id="sc-mx"></div><div class="tgp" id="rb-f" hidden><span class="tl" title="Rally size in 6 trading days">Burst</span><div class="seg" id="rb-t"></div><span class="tl" title="Minimum number of bursts in the last 2 years">Min bursts</span><div class="seg" id="rb-n"></div><span class="tl" title="Close x Volume today, or 20-day average, above this">Liquidity</span><div class="seg" id="rb-l"></div></div><div class="tgp"><span class="tl">F&amp;O</span><div class="seg" id="sc-fo"></div></div><div class="tgp"><span class="tl" title="Keep only hits that were also in 369 / Price-to-Time on the same day. Gann lists are saved for the last 100 trading days only.">369 / P2T same day</span><div class="seg" id="sc-gn"></div></div><div class="tgp"><span class="tl">2% / 5% circuit</span><div class="seg" id="sc-cb"></div></div><div class="tgp"><span class="tl" title="Stocks with a red / orange / purple / yellow dot are shown first (red, then orange, purple, yellow)">Dot stocks</span><div class="seg" id="sc-dp"></div></div><div class="tgp"><span class="tl" title="Put hits that were also in 369 and/or Price-to-Time on the same day at the top (both first, then one). Gann lists are saved for the last 100 trading days only.">Priority</span><div class="seg" id="sc-gp"></div></div></div></div>
+    <section class="panel cn" id="cn-p" hidden></section>
     <div class="gm"><section class="panel" id="gm-i"></section><section class="panel" id="gm-s"></section></div>
     <section class="panel"><div class="gpf" id="sc-flt"><label>Close &gt; ₹<input id="sc-c" type="number" step="1" min="0" placeholder="any"></label><label>Avg turnover (50-day) &gt;<input id="sc-tn" type="number" step="0.5" min="0" placeholder="any">cr</label><button class="more" id="sc-fr" type="button">Reset</button><span class="sub" id="sc-fn"></span></div>
     <div class="ph"><h2 id="sc-h"></h2><div class="tools"><input type="search" id="sc-q" placeholder="Search stock or sector"><button class="more" data-act="copy">📋 Copy all</button><button class="more" data-act="save">💾 Save group</button></div></div>
@@ -465,13 +477,62 @@ var SC=[
 {id:"rb",n:"RB (Repeat Burst)",d:"Repeat Burst: stocks that rallied 25%+ within 6 trading days at least 3 separate times in the last 2 years (rallies at least 10 trading days apart), with turnover above 20 cr (today or 20-day average). Change the burst size (20-50%), the minimum number of bursts (3-5) and the liquidity (10 / 20 / 50 cr) with the buttons.",k:"#ff8a5c",ic:"RB",def:"d"},
 {id:"bra",n:"Breakout Retest A",d:"Breakout Retest A: daily RSI(14) below 65 with weekly and monthly RSI(14) above 60, a narrow-range (contracted) day, turnover above 10 cr, and within the last 3 to 7 days a day with RSI above 70 that closed at a 320-day closing high.",k:"#5bd0ff",ic:"BA",def:"d"},
 {id:"brb",n:"Breakout Retest B",d:"Breakout Retest B: daily RSI(14) below 65 with weekly and monthly RSI(14) above 60, a narrow-range (contracted) day and turnover above 10 cr (same as A, without the recent-breakout condition).",k:"#b48cff",ic:"BR",def:"d"},
+{id:"dep",n:"Delayed EP",d:"Delayed EP: opens 3%+ above yesterday's close, volume above 3x its 10-day average, and turnover above 20 cr (20-day average) or 10 cr (today). Every condition has an on/off switch below.",k:"#f472b6",ic:"DE",def:"d"},
+{id:"ct",n:"CT",d:"CT: up 5%+ from 65 days ago, a narrow-range (contracted) day, 20-day or 10-day average turnover at a recent high on 3+ of the last 10 days, and turnover above 20 cr (20-day average) or 10 cr (today). Every condition has an on/off switch below.",k:"#22d3ee",ic:"CT",def:"d"},
+{id:"rev",n:"Reversal",d:"Reversal: daily RSI(14) below 55 while weekly and monthly RSI(14) are above 60, close \u20b95000 or less, and turnover above 20 cr (20-day average) or 10 cr (today). Every condition has an on/off switch below.",k:"#a3e635",ic:"RV",def:"d"},
 {id:"w5_20",n:"20% in 5 Days",d:"Up 20%+ within 5 days. 5 trading-day cool-off.",k:"#6aa2ff",ic:"20",def:"w"},
 {id:"w5_13",n:"13% in 5 Days",d:"Up 13%+ within 5 days. 5 trading-day cool-off.",k:"#34d3bb",ic:"13",def:"w"},
 {id:"m14",n:"50% in 14 Days",d:"Mega movers up 50%+ within 14 days.",k:"#f0bd3f",ic:"50",def:"w"},
 {id:"m2",n:"50% in 2 Months",d:"Long-trend leaders up 50%+ within 2 months.",k:"#c98af0",ic:"2M",def:"w"},
 {id:"wk13",n:"13% in a Week",d:"Up 13%+ over a completed week (checked on Friday).",k:"#3fdc9f",ic:"W13",def:"w"},
 {id:"wk20",n:"20% in a Week",d:"Up 20%+ over a completed week (checked on Friday).",k:"#ff8a5c",ic:"W20",def:"w"}];
-var NOGRP={mb:1,pb:1,sgb:1,rb:1,bra:1,brb:1};
+var NOGRP={mb:1,pb:1,sgb:1,rb:1,bra:1,brb:1,dep:1,ct:1,rev:1};
+/* Condition toggles (Delayed EP / CT / Reversal). Group order and leaf order must match build_toggle() groups in screeners.py:
+   every row in screener_data.json carries a bitmask (bit i = leaf i passed). Groups are ANDed; inside a group leaves are ANDed ("and") or ORed ("or").
+   A switched-off leaf is ignored (in an OR group it simply drops out of the OR); a switched-off group is ignored completely. */
+var CND={
+dep:[{s:"Gap up",op:"and",ls:["Open is above 1.03 \u00d7 yesterday's close (gap up 3%+)"]},
+ {s:"Volume 3x",op:"and",ls:["Volume is above 3 \u00d7 its 10-day average"]},
+ {s:"Liquidity",op:"or",ls:["20-day average turnover above 20 cr","Today's turnover above 10 cr"]}],
+ct:[{s:"65-day +5%",op:"and",ls:["Close is at least 1.05 \u00d7 the close 65 days ago"]},
+ {s:"Liquidity",op:"or",ls:["20-day average turnover above 20 cr","Today's turnover above 10 cr"]},
+ {s:"Range contraction",op:"and",ls:["Narrow-range day: (today's range \u2212 15-day min range) \u00d7 5 is below (15-day max range \u2212 5-day min range)"]},
+ {s:"Turnover surge",op:"or",ls:["20-day avg turnover at a 63-day high on 3+ of the last 10 days","10-day avg turnover at a 15-day high on 3+ of the last 10 days"]}],
+rev:[{s:"RSI D<55",op:"and",ls:["Daily RSI(14) is below 55"]},
+ {s:"RSI W>60",op:"and",ls:["Weekly RSI(14) is above 60"]},
+ {s:"RSI M>60",op:"and",ls:["Monthly RSI(14) is above 60"]},
+ {s:"Close \u22645000",op:"and",ls:["Close is \u20b95000 or less"]},
+ {s:"Liquidity",op:"or",ls:["20-day average turnover above 20 cr","Today's turnover above 10 cr"]}]};
+var CNS={},cnFocus=null;try{CNS=JSON.parse(localStorage.getItem("sm-cn")||"{}")||{}}catch(e){CNS={}}
+function cnN(sid){var n=0;CND[sid].forEach(function(g){n+=g.ls.length});return n}
+function cnState(sid){var s=CNS[sid],n=cnN(sid),G=CND[sid].length,i;if(!s||!s.l||s.l.length!==n||!s.g||s.g.length!==G){s={l:[],g:[]};for(i=0;i<n;i++)s.l.push(1);for(i=0;i<G;i++)s.g.push(1);CNS[sid]=s}return s}
+function cnSave(){try{localStorage.setItem("sm-cn",JSON.stringify(CNS))}catch(e){}}
+/* groups that fail with the current switches (all = ignore the switches, use every condition) */
+function cnEval(sid,m,all){var G=CND[sid],st=cnState(sid),bit=0,bad=[];if(typeof m!=="number")return bad;
+ G.forEach(function(g,gi){var any=false,every=true,n=0;g.ls.forEach(function(){var b=bit++;if(!all&&!st.l[b])return;n++;if((m>>b)&1)any=true;else every=false});
+  if(!all&&(!st.g[gi]||n===0))return;if(g.op==="or"?!any:!every)bad.push(gi)});return bad}
+function cnPass(sid,m){return cnEval(sid,m,false).length===0}
+function cnMissed(sid,m){return cnEval(sid,m,true).map(function(gi){return CND[sid][gi].s})}
+function cnOffGroups(sid){var G=CND[sid],st=cnState(sid),bit=0,n=0;G.forEach(function(g,gi){var on=0;g.ls.forEach(function(){if(st.l[bit++])on++});if(!st.g[gi]||!on)n++});return n}
+function applyTG(){if(!D)return;if(!D.hitsRaw)D.hitsRaw=D.hits;D.hits=D.hitsRaw.filter(function(h){return!CND[h[1]]||cnPass(h[1],h[6])})}
+function cnBadge(sid){var a=document.querySelector('.item[data-id="'+sid+'"] .b');if(a)a.textContent=inWin(sid,"d").length}
+function cnChange(sid){cnSave();applyTG();cnBadge(sid);ind="";sg="";shown=40;scr(sid)}
+function cnSw(on,label,key,fn){var b=document.createElement("button");b.type="button";b.className="sw";b.setAttribute("role","switch");b.setAttribute("aria-checked",on?"true":"false");b.setAttribute("aria-label",label);b.dataset.k=key;b.onclick=function(){cnFocus=key;fn()};return b}
+function cnRender(sid){var p=$("cn-p");if(!CND[sid]){p.hidden=true;return}p.hidden=false;p.textContent="";
+ var G=CND[sid],st=cnState(sid),bit=0,tot=cnN(sid),on=0;st.l.forEach(function(x){on+=x});
+ var h=document.createElement("div");h.className="cn-h";var t=document.createElement("h2");t.appendChild(document.createTextNode("Conditions "));var sp=document.createElement("span");sp.className="sub";sp.textContent=on+" of "+tot+" on \u00b7 switch one off to ignore it";t.appendChild(sp);h.appendChild(t);
+ var rs=document.createElement("button");rs.type="button";rs.className="more";rs.textContent="All on";rs.disabled=on===tot&&st.g.every(function(x){return x});rs.onclick=function(){cnFocus=null;delete CNS[sid];cnChange(sid)};h.appendChild(rs);p.appendChild(h);
+ var grid=document.createElement("div");grid.className="cn-grid";
+ G.forEach(function(g,gi){var box=document.createElement("div"),multi=g.ls.length>1,goff=!st.g[gi];box.className="cn-g"+(goff?" off":"");
+  if(multi){var gt=document.createElement("div");gt.className="cn-gt";var gl=document.createElement("span");gl.textContent=g.s+" \u00b7 "+(g.op==="or"?"any 1 of":"all of");gt.appendChild(gl);gt.appendChild(cnSw(!goff,"Use the group "+g.s,"g"+gi,function(){st.g[gi]=st.g[gi]?0:1;cnChange(sid)}));box.appendChild(gt)}
+  g.ls.forEach(function(lb){var b=bit++,r=document.createElement("div");r.className="cn-r"+(st.l[b]?"":" off");var l=document.createElement("span");l.className="cn-l";l.textContent=lb;r.appendChild(l);
+   r.appendChild(cnSw(!!st.l[b],lb,"l"+b,function(){st.l[b]=st.l[b]?0:1;cnChange(sid)}));box.appendChild(r)});grid.appendChild(box)});
+ p.appendChild(grid);
+ var mx=(D&&D.cn_miss!=null)?D.cn_miss:1,off=cnOffGroups(sid);
+ if(off>mx){var w=document.createElement("p");w.className="cn-w";w.textContent=off+" condition groups are off. The saved data keeps only stocks that miss at most "+mx+" group"+(mx===1?"":"s")+", so some stocks that would match are not in the data. Turn one back on, or raise TOGGLE_MAX_MISS in screeners.py.";p.appendChild(w)}
+ if(cnFocus){var f=p.querySelector('[data-k="'+cnFocus+'"]');if(f)f.focus()}}
+function demoMask(sid){var G=CND[sid],n=cnN(sid),m=(1<<n)-1,bit=0,fail=R()<.3?Math.floor(R()*G.length):-1;
+ G.forEach(function(g,gi){var b0=bit;bit+=g.ls.length;if(gi===fail){for(var i=b0;i<bit;i++)m&=~(1<<i)}else if(g.op==="or"&&g.ls.length>1&&R()<.4)m&=~(1<<(b0+Math.floor(R()*g.ls.length)))});return m}
 var RTS=[20,25,30,40,50],RBT=25,RBN=3,RBL=20;
 function rbF(h){if(!h[6]||!h[6].length)return h;var i=RTS.indexOf(RBT),n=h[6][i];if(n<RBN||h[9]<RBL||h[8][i]==null)return null;return[h[0],h[1],h[2],h[8][i],h[4],h[5],n,h[7][i]]}
 function rbSegs(sid){var on=sid==="rb";$("rb-f").hidden=!on;if(!on)return;var go=function(){ind="";sg="";shown=40;scr(sid)};
@@ -488,10 +549,10 @@ function sample(){
  var hot=["Capital Goods","Chemicals","Metals & Mining"],sec={},hits=[];
  var r2=rng(21);POOL.forEach(function(p){var ld=r2()<.1?addDays(asof,-Math.floor(r2()*330)):"";sec[p.s]=r2()<.05?["","",ld||(r2()<.5?addDays(asof,-90):"")]:[p.i,p.g,ld]});
  function pick(){var p;do{p=POOL[Math.floor(R()*POOL.length)]}while(hot.indexOf(p.i)<0&&R()<.5);return p.s}
- var cfg={d4:[28,4,19],mb:[12,4,14],pb:[10,.5,4],sgb:[8,.5,4],rb:[10,25,60],bra:[6,.5,4],brb:[10,.5,4],w5_20:[4,20,38],w5_13:[9,13,19.9],m14:[2,50,95],m2:[1.5,50,140],wk13:[14,13,25],wk20:[5,20,40]};
+ var cfg={d4:[28,4,19],mb:[12,4,14],pb:[10,.5,4],sgb:[8,.5,4],rb:[10,25,60],bra:[6,.5,4],brb:[10,.5,4],dep:[5,3,14],ct:[8,.5,5],rev:[9,.5,4],w5_20:[4,20,38],w5_13:[9,13,19.9],m14:[2,50,95],m2:[1.5,50,140],wk13:[14,13,25],wk20:[5,20,40]};
  SC.forEach(function(s){var c=cfg[s.id];dates.forEach(function(day){
   var wk=new Date(day+"T00:00:00Z").getUTCDay()===5;if((s.id==="wk13"||s.id==="wk20")&&!wk)return;
-  var n=Math.round(c[0]*(.6+R()*.8));for(var k=0;k<n;k++)hits.push([day,s.id,pick(),Math.round((c[1]+Math.pow(R(),2)*(c[2]-c[1]))*10)/10,Math.round(20+Math.pow(R(),3)*2400),Math.round((1+Math.pow(R(),3)*120)*10)/10])})});
+  var n=Math.round(c[0]*(.6+R()*.8));for(var k=0;k<n;k++){var row=[day,s.id,pick(),Math.round((c[1]+Math.pow(R(),2)*(c[2]-c[1]))*10)/10,Math.round(20+Math.pow(R(),3)*2400),Math.round((1+Math.pow(R(),3)*120)*10)/10];if(CND[s.id])row.push(demoMask(s.id));hits.push(row)}})});
  var r3=rng(31),fo=[],band={};POOL.forEach(function(p){if(r3()<.22)fo.push(p.s);else{var x=r3();if(x<.07)band[p.s]=5;else if(x<.12)band[p.s]=2}});
  var bc=[],r4=rng(41),rk=[2,5,10,20],cand=POOL.slice(60,140);for(var z=0;z<18;z++){var sy=cand[Math.floor(r4()*cand.length)].s,i0=Math.floor(r4()*4),up=r4()<.5,i1=Math.max(0,Math.min(3,i0+(up?1:-1)));if(i1===i0)i1=i0===0?1:i0-1;bc.push([addDays(asof,-Math.floor(r4()*60)),sy,rk[i0],rk[i1]])}
  bc.sort(function(a,b){return a[0]<b[0]?-1:1});
@@ -541,14 +602,14 @@ function gm(host,title,k,list,sel,setf){host.textContent="";var c={};
   r.onclick=function(){setf(sel===o.n?"":o.n)};gl.appendChild(r)});
  if(!a.length){gl.className="sub";gl.textContent="No stocks in this window."}
  var lg=document.createElement("div");lg.className="legend";lg.innerHTML='<span><i class="k1"></i>Older stocks</span><span><i class="k2"></i>IPO (last 1 year)</span>';host.appendChild(lg)}
-var BRS={mb:1,pb:1,sgb:1,rb:1,bra:1,brb:1},GRPSC=["w5_20","w5_13","wk13"];
+var BRS={mb:1,pb:1,sgb:1,rb:1,bra:1,brb:1,dep:1,ct:1,rev:1},GRPSC=["w5_20","w5_13","wk13"];
 function gStart(p){var a=ASOF||D.updated;if(p==="w")return addDays(a,-6);var d=new Date(a+"T00:00:00Z"),y=d.getUTCFullYear(),m=d.getUTCMonth()-1,dd=d.getUTCDate();if(m<0){m=11;y--}var last=new Date(Date.UTC(y,m+1,0)).getUTCDate();return new Date(Date.UTC(y,m,Math.min(dd,last))).toISOString().slice(0,10)}
 function topGrp(p){var st=gStart(p),a=ASOF||D.updated,seen={},ci={},cs={};D.hits.forEach(function(h){if(GRPSC.indexOf(h[1])<0||h[0]<st||h[0]>a||seen[h[2]])return;seen[h[2]]=1;var x=D.sectors[h[2]]||["",""];if(x[0])ci[x[0]]=(ci[x[0]]||0)+1;if(x[1])cs[x[1]]=(cs[x[1]]||0)+1});
  var rk=function(c){return Object.keys(c).sort(function(u,v){return c[v]-c[u]||(u<v?-1:1)}).slice(0,5)};var i=rk(ci),g=rk(cs),I={},S={};i.forEach(function(k){I[k]=1});g.forEach(function(k){S[k]=1});return{i:I,s:S,il:i,sl:g}}
 function scr(sid){
  if(!HS&&!HSW){HSW=1;loadHS().then(function(){HSW=0;var c=cur.replace("-","_");if(SCI[c])scr(c)})}
  if(PXS!==2&&!PXW){PXW=1;loadPX(function(){PXW=0;var c=cur.replace("-","_");if(SCI[c])scr(c)})}
- var s=SCI[sid],isD=s.def==="d";$("sc-t").textContent=s.n;$("sc-d").textContent=s.d;
+ var s=SCI[sid],isD=s.def==="d";$("sc-t").textContent=s.n;$("sc-d").textContent=s.d;cnRender(sid);
  var mh=document.querySelector('#sc-head th[data-k="p"]');if(mh){mh.firstChild.nodeValue=sid==="rb"?"Last burst":"Move";mh.title=sid==="rb"?"Sort by number of bursts, then last burst size":"Sort highest / lowest first"}
  var isBR=!!BRS[sid];
  if(isBR){per="d";$("sc-per").hidden=!gTop;segBtns($("sc-per"),[["w","Weekly"],["m","Monthly"]],gWin,function(v){gWin=v;ind="";sg="";shown=40;build();route()});topSeg("sc-ipo");ipoO=gIpo}
@@ -579,6 +640,7 @@ function scr(sid){
   if(isIpo(h[2])){var b=document.createElement("span");b.className="badge ipo";b.textContent="IPO";c.appendChild(b)}
   fcBadges(c,h[2],1,h[0]);gnBadges(c,h[2],h[0]);
   if(sid==="rb"&&h[6]!=null){var rbg=document.createElement("span");rbg.className="badge";rbg.style.background="#ff8a5c";rbg.textContent=h[6]+" BURSTS"+(h[7]?" \u00b7 LAST "+fd(h[7]).toUpperCase():"");rbg.title=h[6]+" rallies of 25%+ in 6 days in the last 2 years"+(h[7]?"; latest on "+h[7]:"");c.appendChild(rbg)}
+  if(CND[sid]&&typeof h[6]==="number"){var ms=cnMissed(sid,h[6]);if(ms.length){var sk2=document.createElement("span");sk2.className="badge";sk2.style.background="#d49a0c";sk2.textContent="SKIPS "+ms.join(", ").toUpperCase();sk2.title="This stock does not meet: "+ms.join(", ")+" (that condition is switched off)";c.appendChild(sk2)}}
   tr.appendChild(c);
   tr.appendChild(td(gname(x,0)));tr.appendChild(td(gname(x,1),"sub"));tr.appendChild(td(fd(h[0]),"num"));tr.appendChild(td((h[3]>=0?"+":"")+h[3].toFixed(1)+"%","r num "+(h[3]>=0?"pos":"neg")));
   tr.appendChild(td(h[4]==null?"—":"₹"+h[4].toLocaleString("en-IN"),"r num"));tr.appendChild(td(h[5]==null?"—":h[5].toFixed(1)+" cr","r num"));tr.appendChild(mxCell(h[2],h[0]));tb.appendChild(tr)});
@@ -886,7 +948,7 @@ function build(){var L=$("links");L.textContent="";
  function dd(label,g){var d=document.createElement("div");d.className="dd";var b=document.createElement("button");b.className="nl";b.dataset.g=g;b.setAttribute("aria-haspopup","true");b.setAttribute("aria-expanded","false");b.appendChild(document.createTextNode(label+" "));var c=document.createElement("span");c.className="car";c.textContent="▾";b.appendChild(c);var mn=document.createElement("div");mn.className="menu";d.appendChild(b);d.appendChild(mn);L.appendChild(d);return mn}
  var s=dd("Sector & Group Movers","scr");SC.forEach(function(x){if(NOGRP[x.id])return;item(s,x.id.replace("_","-"),x.ic,x.n,x.k,inWin(x.id,x.def==="d"?"d":"w").length)});
  if(!G&&!GR)G=gsample();var g=dd("Screener","gann");
- item(g,"gann-pt","P·T","Price-to-Time","#6aa2ff",gc("pt"));item(g,"gann-369","369","3-6-9 Time Cluster","#c98af0",gc("cb"));item(g,"gann-both","P·T+369","369 + Price-to-Time","#4ad6a7",gcB());item(g,"gann-gap","GAP","Gap Up","#f0b429",gpRows("").length);item(g,"gann-bb","BB","BB","#4ad6a7",bbRows("").length);item(g,"mb","MB","MB","#ff6fae",inWin("mb","d").length);item(g,"pb","PB","PB","#4ad6a7",inWin("pb","d").length);item(g,"sgb","SG","SG Babies","#f0b429",inWin("sgb","d").length);item(g,"rb","RB","RB (Repeat Burst)","#ff8a5c",inWin("rb","d").map(rbF).filter(Boolean).length);item(g,"bra","BA","Breakout Retest A","#5bd0ff",inWin("bra","d").length);item(g,"brb","BR","Breakout Retest B","#b48cff",inWin("brb","d").length);
+ item(g,"gann-pt","P·T","Price-to-Time","#6aa2ff",gc("pt"));item(g,"gann-369","369","3-6-9 Time Cluster","#c98af0",gc("cb"));item(g,"gann-both","P·T+369","369 + Price-to-Time","#4ad6a7",gcB());item(g,"gann-gap","GAP","Gap Up","#f0b429",gpRows("").length);item(g,"gann-bb","BB","BB","#4ad6a7",bbRows("").length);item(g,"mb","MB","MB","#ff6fae",inWin("mb","d").length);item(g,"pb","PB","PB","#4ad6a7",inWin("pb","d").length);item(g,"sgb","SG","SG Babies","#f0b429",inWin("sgb","d").length);item(g,"rb","RB","RB (Repeat Burst)","#ff8a5c",inWin("rb","d").map(rbF).filter(Boolean).length);item(g,"bra","BA","Breakout Retest A","#5bd0ff",inWin("bra","d").length);item(g,"brb","BR","Breakout Retest B","#b48cff",inWin("brb","d").length);item(g,"dep","DE","Delayed EP","#f472b6",inWin("dep","d").length);item(g,"ct","CT","CT","#22d3ee",inWin("ct","d").length);item(g,"rev","RV","Reversal","#a3e635",inWin("rev","d").length);
  var t=dd("Tools","tools");item(t,"tools-sector","MAP","Sector Mapping","#8f9bff",tlRows().length);item(t,"tools-setups","SET","Setups to Focus","#f0b429",stTodayCount());item(t,"circuit-changes","%","Circuit Changes","#ff8a5c",ccRows().length)}
 function route(){var id=location.hash.slice(1)||"home";cur=id;document.body.classList.remove("open");
  Array.prototype.forEach.call(document.querySelectorAll(".item"),function(a){a.classList.toggle("on",a.dataset.id===id)});var grp=id==="home"?"":id==="monitor"?"monitor":(id==="tools-sector"||id==="tools-setups"||id==="circuit-changes")?"tools":((id.indexOf("gann")===0||NOGRP[id])?"gann":"scr");Array.prototype.forEach.call(document.querySelectorAll("[data-g]"),function(a){a.classList.toggle("on",a.dataset.g===grp)});
@@ -894,7 +956,7 @@ function route(){var id=location.hash.slice(1)||"home";cur=id;document.body.clas
  $("v-home").hidden=id!=="home";$("v-monitor").hidden=id!=="monitor";$("v-scr").hidden=!isS;$("v-gann").hidden=!isG;$("v-gap").hidden=id!=="gann-gap";$("v-bb").hidden=id!=="gann-bb";$("v-cc").hidden=id!=="circuit-changes";$("v-tools").hidden=id!=="tools-sector";$("v-setups").hidden=id!=="tools-setups";fcNotes();$("dpbar").hidden=!(isS||isG||id==="gann-gap"||id==="gann-bb"||id==="circuit-changes"||id==="tools-sector");$("dlg").hidden=!(isS||isG||id==="gann-gap"||id==="gann-bb");var dl=dlist();$("dp-i").value=ASOF;$("dp-i").min=dl[0]||"";$("dp-i").max=LATEST;$("dp-note").textContent=ASOF!==LATEST?(D&&D.demo?"Demo data: every date shows different sample stocks.":"Past date. Gann and Gap Up come from that day’s saved snapshot; Max Return = best price since then vs that day’s close."):"Latest data.";
  if(isS){if(!SCI[sid]||!D)return;if(SCI[sid].def==="d"||BRS[sid])per="d";else if(per==="d")per="w";q="";$("sc-q").value="";ind="";sg="";shown=40;scr(sid)}
  if(isG)gann(id==="gann-pt"?"pt":id==="gann-369"?"369":"both");if(id==="gann-gap")gapup();if(id==="gann-bb")bbup();if(id==="circuit-changes")circ();if(id==="tools-sector")tools();if(id==="tools-setups")setupsPage();window.scrollTo(0,0)}
-function boot(){LATEST=D.updated;if(!ASOF||ASOF>LATEST)ASOF=LATEST;build();route();loadSetups()}
+function boot(){applyTG();LATEST=D.updated;if(!ASOF||ASOF>LATEST)ASOF=LATEST;build();route();loadSetups()}
 $("sc-q").addEventListener("input",function(e){q=e.target.value;shown=40;scr(cur.replace("-","_"))});
 $("sc-head").addEventListener("click",function(e){var th=e.target.closest("th");if(!th)return;var k=th.dataset.k;if(k===sk)sd=-sd;else{sk=k;sd=(k==="p"||k==="c"||k==="t"||k==="mx")?-1:1}shown=40;scr(cur.replace("-","_"))});
 ["sc-c","sc-tn"].forEach(function(i){$(i).addEventListener("input",function(){shown=40;ind="";sg="";scr(cur.replace("-","_"))})});
