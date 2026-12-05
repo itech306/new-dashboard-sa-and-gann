@@ -12,6 +12,9 @@ Screeners (conditions copied from the Chartink queries):
   sgb     SG Babies                no cool-off; Chartink query (1.8x/1.19x/1.05x trend + range contraction + liquidity)
   bra     Breakout Retest A        no cool-off; RSI pullback + range contraction + pichle 3-7 din me 320-din closing high (RSI>70)
   brb     Breakout Retest B        no cool-off; A jaisa hi, bina breakout wali shart ke
+  dep     Delayed EP               no cool-off; gap up 3%+, volume 3x, liquidity (condition toggles ke saath)
+  ct      CT                       no cool-off; 65-din +5%, range contraction, turnover surge (condition toggles ke saath)
+  rev     Reversal                 no cool-off; daily RSI<55 + weekly/monthly RSI>60 + Close<=5000 (condition toggles ke saath)
   m14     50% in 14 days           cool-off 14 trading days
   m2      50% in 2 months (40d)    cool-off 40 trading days
   w5_20   20% in 5 days            cool-off 5 trading days
@@ -37,6 +40,8 @@ IPO_DAYS = 365          # itne din ke andar listed stock "IPO" maana jaata hai
 BR_A_FIX_7D = False     # Breakout Retest A: True = 7 days ago wali line me bhi 7 days ago Close ka Max(320) (query ka typo theek)
 IPO_RELAX_SMA = False   # True: SMA50 ke liye sirf 10 din ka data bhi chalega (naye IPO ke liye)
 KEEP_DAYS = 100         # screener_data.json me itne calendar days ke hits rakhte hain
+TOGGLE_MAX_MISS = 1     # Delayed EP / CT / Reversal: itne condition-groups fail hone par bhi row json me jaati hai
+                        # (page par itne hi groups OFF karne par poora result milta hai; 2 karoge to json bhari hogi)
 
 # RB (Repeat Burst): jin stocks ne pichle 2 saal me baar-baar 6 din me 25%+ ki rally di
 RB_MIN_RETURN = 25      # default filter: 6 trading din me kam se kam 25% (close / close 6 din pehle - 1)
@@ -56,6 +61,9 @@ SCREENERS = [
     {"id": "rb",    "name": "RB (Repeat Burst)", "short": "RB",          "cooloff": 0,  "unit": "day",  "kind": "daily"},
     {"id": "bra",   "name": "Breakout Retest A", "short": "Breakout Retest A", "cooloff": 0, "unit": "day", "kind": "daily"},
     {"id": "brb",   "name": "Breakout Retest B", "short": "Breakout Retest B", "cooloff": 0, "unit": "day", "kind": "daily"},
+    {"id": "dep",   "name": "Delayed EP",      "short": "Delayed EP",    "cooloff": 0,  "unit": "day",  "kind": "daily"},
+    {"id": "ct",    "name": "CT",              "short": "CT",            "cooloff": 0,  "unit": "day",  "kind": "daily"},
+    {"id": "rev",   "name": "Reversal",        "short": "Reversal",      "cooloff": 0,  "unit": "day",  "kind": "daily"},
     {"id": "w5_20", "name": "20% in 5 Days",    "short": "20% in 5 Days", "cooloff": 5,  "unit": "day",  "kind": "cool"},
     {"id": "w5_13", "name": "13% in 5 Days",    "short": "13% in 5 Days", "cooloff": 5,  "unit": "day",  "kind": "cool"},
     {"id": "m14",   "name": "50% in 14 Days",   "short": "50% in 14 Days", "cooloff": 14, "unit": "day",  "kind": "cool"},
@@ -77,6 +85,24 @@ def cooloff(hit: pd.DataFrame, n: int) -> pd.DataFrame:
         out[i] = ok
         last = np.where(ok, i, last)
     return pd.DataFrame(out, index=hit.index, columns=hit.columns)
+
+
+def build_toggle(groups):
+    """groups = [("and" | "or", [bool_df, ...]), ...]  (groups AND hote hain, group ke andar leaves and / or).
+    Returns (candidate_df, mask_df):
+      candidate_df = stock-din jo kam se kam (len(groups) - TOGGLE_MAX_MISS) groups pass karta hai
+      mask_df      = int bitmask, har leaf ek bit (groups ke order me, bit 0 = pehla leaf)."""
+    mask, bit, passed = 0, 0, []
+    for op, leaves in groups:
+        g = None
+        for leaf in leaves:
+            leaf = leaf.fillna(False).astype(bool)
+            mask = mask + leaf.astype(np.int64) * (1 << bit)
+            bit += 1
+            g = leaf if g is None else ((g | leaf) if op == "or" else (g & leaf))
+        passed.append(g)
+    miss = sum((~g).astype(int) for g in passed)
+    return miss <= TOGGLE_MAX_MISS, mask
 
 
 def load_sectors(path):
@@ -301,6 +327,48 @@ def compute_hits(hist: pd.DataFrame, fo_set=None):
     res["bra"] = (cooloff(br_core & brk_any, 0), pct)
     res["brb"] = (cooloff(br_core, 0), pct)
 
+    # 1f) Delayed EP / CT / Reversal (Chartink queries, daily, no cool-off), har condition ke on/off toggle ke saath.
+    #     Page par har condition ka switch hai. Isliye sirf "saari conditions pass" wali rows nahi, balki wo rows bhi
+    #     JSON me jaati hain jo kam se kam (groups - TOGGLE_MAX_MISS) condition-groups pass karti hain, aur har row ke saath
+    #     ek bitmask (har condition ka pass/fail, order neeche ki list jaisa, index.html ke CND se match hona chahiye).
+    #     Page toggles ke hisaab se rows filter karta hai: sab ON = bilkul Chartink jaisa.
+    cv20 = cv.rolling(20, min_periods=20).mean()
+    cv10 = cv.rolling(10, min_periods=10).mean()
+    liq_avg = cv20 > 2e8                 # SMA(Close*Volume, 20) > 20 cr
+    liq_day = cv / 1e7 > 10              # Min(1, Close*Volume / 1 cr) > 10  (= aaj ka turnover > 10 cr)
+    masks = {}
+
+    def toggle_screener(sid, groups):
+        cand, m = build_toggle(groups)
+        res[sid] = (cooloff(cand, 0), pct)
+        masks[sid] = m
+
+    # Delayed EP: groups = [gap up] AND [volume 3x] AND [liquidity: avg OR today]
+    toggle_screener("dep", [
+        ("and", [aO > aC.shift(1) * 1.03]),                                    # Open > 1 day ago Close * 1.03
+        ("and", [vol > vol.rolling(10, min_periods=10).mean() * 3]),           # Volume > SMA(Volume,10) * 3
+        ("or",  [liq_avg, liq_day]),
+    ])
+    # CT: groups = [65-day +5%] AND [liquidity] AND [range contraction] AND [turnover surge: 63d-high OR 15d-high]
+    # (Chartink me contraction ke andar "aaj ki shart YA (aaj ki shart AUR kal ki shart)" hai, jo math me sirf "aaj ki shart" hi hai)
+    ct_rng = (R - mn15) * 5 < (mx15 - mn5)
+    ct_t63 = (cv20 >= cv20.rolling(63, min_periods=63).max()).astype(int).rolling(10, min_periods=10).sum() >= 3
+    ct_t15 = (cv10 >= cv10.rolling(15, min_periods=15).max()).astype(int).rolling(10, min_periods=10).sum() >= 3
+    toggle_screener("ct", [
+        ("and", [aC >= 1.05 * aC.shift(65)]),                                  # Close >= 1.05 * 65 days ago Close
+        ("or",  [liq_avg, liq_day]),
+        ("and", [ct_rng]),
+        ("or",  [ct_t63, ct_t15]),
+    ])
+    # Reversal: groups = [RSI d<55] AND [RSI w>60] AND [RSI m>60] AND [Close<=5000] AND [liquidity]
+    toggle_screener("rev", [
+        ("and", [rsi_d < 55]),
+        ("and", [rsi_w > 60]),
+        ("and", [rsi_m > 60]),
+        ("and", [close <= 5000]),
+        ("or",  [liq_avg, liq_day]),
+    ])
+
     # 2) 50% in 14 days: close / lowest low of last 14 days >= 1.5
     low14 = aL.rolling(14, min_periods=14).min()
     m14 = (aC / low14 >= 1.5) & liquid
@@ -337,7 +405,7 @@ def compute_hits(hist: pd.DataFrame, fo_set=None):
         p.index = idx
         res[sid] = (shown, p)
     # extra columns for the page filters: raw close and 50-day avg turnover (crore), same basis as Gap Up
-    extra = {"close": close, "t50cr": turn.rolling(50, min_periods=20).mean() / 1e7, "rb": rb_info}
+    extra = {"close": close, "t50cr": turn.rolling(50, min_periods=20).mean() / 1e7, "rb": rb_info, "masks": masks}
     return res, dates, extra
 
 
@@ -376,6 +444,8 @@ def run(hist: pd.DataFrame, sector_csv: str, out_path: str, listing_csv: str = N
                 if row[3] is None:
                     row[3] = next((x for x in lr if x is not None), 0)
                 row += [cn, ld, lr, round(float(rbi["L"].at[day, sym]), 1)]
+            elif sid in extra["masks"]:
+                row.append(int(extra["masks"][sid].at[day, sym]))   # condition pass/fail bitmask (page toggles ke liye)
             hits.append(row)
             used.add(sym)
     hits.sort(key=lambda x: (x[0], x[1], x[2]))
@@ -409,6 +479,7 @@ def run(hist: pd.DataFrame, sector_csv: str, out_path: str, listing_csv: str = N
         "ipo_days": IPO_DAYS,
         "demo": False,
         "screeners": SCREENERS,
+        "cn_miss": TOGGLE_MAX_MISS,
         "dates": [d for d in dates if d >= cutoff],
         "sectors": sec,
         # F&O + 2%/5% circuit: saare listed symbols (screener, Gann aur Gap Up teeno pages ke liye)
