@@ -73,6 +73,69 @@ def stats(name, sig, R5, R14, R40, ndays):
     return row
 
 
+CYCLES = (30, 60, 90, 120, 144, 180, 216, 240, 270, 288, 360, 432, 480, 540, 720)   # gann.py jaisa
+STRENGTHS = (10, 20, 30, 40)
+
+
+def pivot_flags(a, length, high):
+    """gann.last_pivot jaisa pivot flag (har bar par), numpy array."""
+    s = pd.Series(a)
+    if high:
+        left = s.shift(1).rolling(length).max()
+        right = s[::-1].shift(1).rolling(length).max()[::-1]
+        return ((s > left) & (s >= right)).values
+    left = s.shift(1).rolling(length).min()
+    right = s[::-1].shift(1).rolling(length).min()[::-1]
+    return ((s < left) & (s <= right)).values
+
+
+def gann_one(h, l, length):
+    """Ek stock ke liye har din: (pt_hit, cb_hit). Anchor = us din tak ka latest CONFIRMED pivot (aage ka data nahi dekhta)."""
+    n = len(h)
+    pt = np.zeros(n, bool)
+    cb = np.zeros(n, bool)
+    t = np.arange(n)
+    for arr, high in ((h, True), (l, False)):
+        piv = np.flatnonzero(pivot_flags(arr, length, high))
+        conf = np.full(n, -1)
+        piv = piv[piv + length < n]
+        conf[piv + length] = piv
+        anc = np.maximum.accumulate(conf)                  # us din ka latest confirmed pivot (index)
+        ok = anc >= 0
+        if not ok.any():
+            continue
+        price = np.where(ok, arr[np.where(ok, anc, 0)], np.nan)
+        add = t - anc
+        good = ok & np.isfinite(price) & (price > 0)
+        pw = np.maximum(0, np.floor(np.log10(np.where(good, price, 1))) - 1)
+        base = np.where(good, price, 1) / np.power(10.0, pw)
+        for i in range(1, 10):
+            pt |= good & (np.floor(base * i + 0.5).astype(int) == add)
+        cb |= good & np.isin(add, CYCLES)
+    return pt, cb
+
+
+def gann_frames(aH, aL, length):
+    """(pt_df, cb_df): date x symbol bool, Price-to-Time aur 369 (bars mode) hits."""
+    PT = pd.DataFrame(False, index=aH.index, columns=aH.columns)
+    CB = PT.copy()
+    for sym in aH.columns:
+        hh = aH[sym].dropna()
+        if len(hh) < 2 * length + 2:
+            continue
+        ll = aL[sym].reindex(hh.index)
+        pt, cb = gann_one(hh.values, ll.values, length)
+        PT.loc[hh.index, sym] = pt
+        CB.loc[hh.index, sym] = cb
+    return PT, CB
+
+
+def raw_frames(hist):
+    hist = hist.sort_values(["date", "symbol"])
+    return {c: hist.pivot(index="date", columns="symbol", values=c).sort_index()
+            for c in ["open", "high", "low", "close", "prev_close", "volume"]}
+
+
 def main():
     path = os.path.join(HERE, "history.csv.gz")
     if not os.path.exists(path):
@@ -107,6 +170,35 @@ def main():
         if sc["kind"] == "week":                            # weekly screeners ki index Friday hoti hai
             shown = shown.reindex(index=aC.index, columns=aC.columns, fill_value=False)
         rows.append(stats(sc["name"], shown.reindex(index=aC.index, columns=aC.columns, fill_value=False), R5, R14, R40, len(aC)))
+
+    # ---- Gann (P·T, 369, 369+P·T), Gap Up, BB ----
+    P = raw_frames(hist)
+    rc, rv = P["close"], P["volume"]
+    ratio = (P["prev_close"] / rc.shift(1)).fillna(1.0)
+    ratio = ratio.where((ratio - 1).abs() > 0.003, 1.0)
+    factor = ratio.iloc[::-1].cumprod().iloc[::-1].shift(-1).fillna(1.0)
+    aL = P["low"] * factor
+    cv = rc * rv
+    liquid = (cv.rolling(20, min_periods=20).mean() > 3e7) & (rc > 20)          # gann.py: SMA(close*vol,20) > 3 cr, close > 20
+    adr = ((P["high"] / P["low"]).rolling(20, min_periods=20).mean() - 1) * 100  # page ka ADR filter (default 3)
+    adr_ok = adr >= 3
+    ix = aC.index
+    ND = len(ix)
+    for L in STRENGTHS:
+        PT, CB = gann_frames(aH, aL, L)
+        for nm, sg in ((f"Gann P·T ({L})", PT), (f"Gann 369 ({L})", CB), (f"Gann 369+P·T ({L})", PT & CB)):
+            sg = (sg & liquid).reindex(index=ix, columns=aC.columns, fill_value=False)
+            rows.append(stats(nm, sg, R5, R14, R40, ND))
+            rows.append(stats(nm + " + ADR>=3", sg & adr_ok, R5, R14, R40, ND))
+        print("gann strength", L, "done", flush=True)
+    t50 = cv.rolling(50, min_periods=50).mean() / 1e7
+    gap = (P["open"] / P["prev_close"] - 1) * 100
+    for g in (1, 2, 3, 5):
+        sg = (gap >= g) & (t50 >= 1) & (rc > 10)
+        rows.append(stats(f"Gap Up (open >= {g}%)", sg.reindex(index=ix, columns=aC.columns, fill_value=False), R5, R14, R40, ND))
+    lo_min = aL.rolling(5, min_periods=5).min()
+    bb = (aC >= aL + (aH - aL) * 0.5) & (aL <= lo_min) & (t50 >= 1) & (rc > 10)
+    rows.append(stats("BB", bb.reindex(index=ix, columns=aC.columns, fill_value=False), R5, R14, R40, ND))
     df = pd.DataFrame(rows)
     # score: hit rate (20% in 10d) ko prefer, signals/day jitne kam utna behtar -> dono dikhate hain, sort hit13_10d se
     df = df.sort_values(["any dot %", "orange 13%+ in 5d %"], ascending=False)
