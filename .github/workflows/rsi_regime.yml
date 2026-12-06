@@ -1,0 +1,29 @@
+name: RSI regime scan
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  rsi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pandas
+      - name: Restore price history
+        uses: actions/cache/restore@v4
+        with:
+          path: history.csv.gz
+          key: price-history-none
+          restore-keys: |
+            price-history-
+      - run: python rsi_regime.py | tee rsi_regime_summary.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rsi_regime_report
+          path: |
+            rsi_regime_report.csv
+            rsi_regime_summary.txt
