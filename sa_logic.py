@@ -64,6 +64,16 @@ def enrich(rows):
         if r["U4"] >= 250:
             setup = FRESH_SWING
 
+        # T3A (Think Three Days Ahead) score: MR20 zone + streaks + W20 stretch.
+        # >= +1 Bullish, 0 Neutral, <= -1 Cautious (next 3 days, MR20 breadth).
+        t3a = 2 if mr < 20 else 1 if mr < 40 else 0 if mr < 60 else -1 if mr < 80 else -2
+        if down >= 3:
+            t3a += 1
+        if up >= 4:
+            t3a -= 1
+        if r["W20"] >= 20:
+            t3a -= 1
+
         notes = []
         if up >= 4:
             notes.append(f"MR20 {up} din se badh raha: fresh entry me caution")
@@ -86,6 +96,7 @@ def enrich(rows):
                 "up_streak": up,
                 "down_streak": down,
                 "regime": regime,
+                "t3a": t3a,
                 "setup": setup,
                 "note": " | ".join(notes),
             }

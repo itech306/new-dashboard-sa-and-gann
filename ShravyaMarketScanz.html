@@ -313,6 +313,7 @@ details.gd summary{cursor:pointer;padding:12px 0;font-weight:600;font-size:16px}
     <div class="regime" id="t-regime">...</div>
     <div class="setup" id="t-setup"></div>
     <div class="note" id="t-note"></div>
+    <div class="note" id="t-t3a"></div>
   </div>
   <div class="gauge"><div id="gauge" style="width:100%;display:flex;justify-content:center"></div><div class="gval"><b class="num" id="g-num">0</b><span>MR20 · % of stocks above 20 EMA</span></div></div>
 </section>
@@ -322,8 +323,8 @@ details.gd summary{cursor:pointer;padding:12px 0;font-weight:600;font-size:16px}
   <div id="readout" class="num"></div><div id="chart"></div><div class="legend" id="legend"></div>
 </section>
 <section class="panel rise" style="animation-delay:.3s">
-  <div class="ph"><h2>Day by day</h2><label style="font-size:13px;color:var(--mut)">Regime <select id="f"><option value="">All</option></select></label></div>
-  <div class="tbl" tabindex="0"><table><thead><tr><th>Date</th><th class="r">MR20</th><th class="r">Move</th><th class="r">U4</th><th class="r">D4</th><th class="r">W20</th><th>Regime</th><th>Setup</th><th>Note</th></tr></thead><tbody id="rows"></tbody></table></div>
+  <div class="ph"><h2>Day by day</h2><label style="font-size:13px;color:var(--mut)">Regime <select id="f"><option value="">All</option></select></label> <label style="font-size:13px;color:var(--mut);margin-left:10px">T3A <select id="f3"><option value="">All</option><option value="Bullish">Bullish</option><option value="Cautious">Cautious</option><option value="Neutral">Neutral</option><option value="BC">Bullish + Cautious</option></select></label></div>
+  <div class="tbl" tabindex="0"><table><thead><tr><th>Date</th><th class="r">MR20</th><th class="r">Move</th><th class="r">U4</th><th class="r">D4</th><th class="r">W20</th><th>Regime</th><th>T3A</th><th>Setup</th><th>Note</th></tr></thead><tbody id="rows"></tbody></table></div>
   <button class="more" id="more">Show more</button>
 </section>
 <details class="gd"><summary>Regime guide (data from 2016 to 2026)</summary>
@@ -409,7 +410,7 @@ function gauge(v,color){var g=$("gauge");g.textContent="";var W=300,cx=150,cy=15
 function today(){var r=rows[rows.length-1],p=rows[rows.length-2]||r,h=$("hero");
  h.style.setProperty("--c",col(r.regime));$("asof").textContent=fd(r.date);var u=$("upd");if(u)u.querySelector("b").textContent=fd(r.date);var hu=$("hm-u");if(hu)hu.textContent=fd(r.date);var hr=$("hm-r");if(hr){hr.textContent=r.regime;$("hm-g").style.setProperty("--c",col(r.regime));$("hm-v").textContent=r.MR20.toFixed(1)}
  var b=$("t-regime");b.textContent=r.regime;b.style.setProperty("--c",col(r.regime));
- $("t-setup").textContent=r.setup||"";var n=$("t-note");n.textContent=r.note||"No special flags.";
+ $("t-setup").textContent=r.setup||"";var n=$("t-note");n.textContent=r.note||"No special flags.";var t3=$("t-t3a"),tv=t3v(r),tl=t3l(tv);t3.textContent="T3A, next 3 days: "+tl[0]+" (score "+(tv>0?"+":"")+tv+"). MR20 zone, streak and W20 decide it.";t3.style.color=tl[1];
  count($("g-num"),r.MR20,1);gauge(r.MR20,col(r.regime));
  var L=rows.slice(-20),S=$("stats");S.textContent="";
  [["MR20",r.MR20,r.MR20_change,"MR20","var(--acc)",1],["U4 · up 4%+",r.U4,r.U4-p.U4,"U4","var(--up)",0],["D4 · down 4%+",r.D4,r.D4-p.D4,"D4","var(--dn)",0],["W20 · up 20%+ in 5 days",r.W20,r.W20-p.W20,"W20","var(--acc2)",0]].forEach(function(x){
@@ -417,11 +418,14 @@ function today(){var r=rows[rows.length-1],p=rows[rows.length-2]||r,h=$("hero");
   d.innerHTML='<div class="k"></div><div class="v num">0</div><div class="s num"></div>';
   d.firstChild.textContent=x[0];d.children[2].textContent="vs yesterday "+(x[2]>0?"+":"")+(x[5]?x[2].toFixed(1):x[2]);
   d.appendChild(spark(L.map(function(z){return z[x[3]]}),x[4]));S.appendChild(d);count(d.children[1],x[1],x[5])})}
-function table(){var f=$("f").value,list=[];for(var i=rows.length-1;i>=0;i--)if(!f||key(rows[i].regime)===f)list.push(rows[i]);
+function t3v(r){if(r.t3a!=null)return r.t3a;var m=r.MR20,s=m<20?2:m<40?1:m<60?0:m<80?-1:-2;if((r.down_streak||0)>=3)s++;if((r.up_streak||0)>=4)s--;if(r.W20>=20)s--;return s}
+function t3l(s){return s>=1?["Bullish","var(--up)"]:s<=-1?["Cautious","var(--dn)"]:["Neutral","var(--mut)"]}
+function t3c(r){var v=t3v(r),l=t3l(v),c=document.createElement("td"),b=document.createElement("b");b.textContent=l[0];b.title="T3A score "+(v>0?"+":"")+v;b.style.color=l[1];c.appendChild(b);return c}
+function table(){var f=$("f").value,g3=$("f3").value,list=[];for(var i=rows.length-1;i>=0;i--){var L=t3l(t3v(rows[i]))[0];if((!f||key(rows[i].regime)===f)&&(!g3||(g3==="BC"?L!=="Neutral":L===g3)))list.push(rows[i])}
  var tb=$("rows");tb.textContent="";list.slice(0,shown).forEach(function(r){var tr=document.createElement("tr");
   tr.appendChild(td(fd(r.date),"num"));tr.appendChild(td(r.MR20.toFixed(1),"r num"));tr.appendChild(td(sg(r.MR20_change),"r num "+(r.MR20_change>0?"pos":r.MR20_change<0?"neg":"")));
   tr.appendChild(td(r.U4,"r num"));tr.appendChild(td(r.D4,"r num"));tr.appendChild(td(r.W20,"r num"));
-  var c=document.createElement("td");c.appendChild(chip(r.regime));tr.appendChild(c);tr.appendChild(td(r.setup||"","st"));tr.appendChild(td(r.note,"nt"));tb.appendChild(tr)});
+  var c=document.createElement("td");c.appendChild(chip(r.regime));tr.appendChild(c);tr.appendChild(t3c(r));tr.appendChild(td(r.setup||"","st"));tr.appendChild(td(r.note,"nt"));tb.appendChild(tr)});
  $("more").hidden=list.length<=shown}
 function readout(i){var r=rows[i],e=$("readout");e.textContent="";function part(l,v,c){var s=document.createElement("span");s.appendChild(document.createTextNode(l+" "));var b=document.createElement("b");b.textContent=v;if(c)b.className=c;s.appendChild(b);e.appendChild(s)}
  part("",fd(r.date));part("MR20",r.MR20.toFixed(1)+" ("+sg(r.MR20_change)+")",r.MR20_change>=0?"pos":"neg");part("U4",r.U4);part("D4",r.D4);part("W20",r.W20);e.appendChild(chip(r.regime))}
@@ -448,7 +452,7 @@ function init(){
  var s=$("f");REG.forEach(function(k){var o=document.createElement("option");o.value=k;o.textContent=k;s.appendChild(o)});
  REG.forEach(function(k){var sp=document.createElement("span"),i=document.createElement("i");sp.style.setProperty("--k",col(k));sp.appendChild(i);sp.appendChild(document.createTextNode(k));$("legend").appendChild(sp)});
  $("range").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;rangeN=Math.min(+b.dataset.n,rows.length);Array.prototype.forEach.call($("range").children,function(x){x.setAttribute("aria-pressed",x===b)});chart()});
- s.addEventListener("change",function(){shown=12;table()});$("more").addEventListener("click",function(){shown+=25;table()});
+ s.addEventListener("change",function(){shown=12;table()});$("f3").addEventListener("change",function(){shown=12;table()});$("more").addEventListener("click",function(){shown+=25;table()});
  $("theme").addEventListener("click",function(){var r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";today();chart()});
 }
 function go(list){rows=list;if(rangeN>rows.length)rangeN=rows.length;today();table();chart();if(window.ResizeObserver){var t,w=$("chart").clientWidth;new ResizeObserver(function(){var n=$("chart").clientWidth;if(n===w)return;w=n;clearTimeout(t);t=setTimeout(chart,80)}).observe($("chart"))}}
