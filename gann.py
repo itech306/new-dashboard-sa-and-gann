@@ -37,7 +37,7 @@ LIQ_MIN = 3e7                                  # SMA(close * volume, 20) > 3 cro
 SNAP_DAYS = 100                                # itne trading din ke snapshots (gann_history/) rakhte hain
 PX_DAYS = 140                                  # px.json: itne trading din ke prices (Max Return + orange/red/purple/yellow dots; 40-din ki window + screener hits ~100 calendar days)
 SNAP_DIR = "gann_history"
-SNAP_VER = 2                                   # snapshot format version (2 = p1/p2 prior-2-day % change added); badalne par purane snapshots dobara bante hain
+SNAP_VER = 3                                   # snapshot format version (2 = p1/p2 prior-2-day % change added); badalne par purane snapshots dobara bante hain
 GAP_MIN_PCT = 1.0                              # Gap Up list me itne se kam gap wale stocks nahi aate (page ka filter isse upar chalta hai)
 GAP_MIN_TURN_CR = 1.0                          # SMA(close * volume, 50) kam se kam itne crore
 GAP_MIN_PRICE = 10
@@ -82,6 +82,8 @@ def win_start(asof, p):
     d = dt.date.fromisoformat(asof)
     if p == "w":
         return (d - dt.timedelta(days=6)).isoformat()
+    if p == "e":                                   # Month End: pichle mahine ki aakhri date (30 / 28 / 31) se asof tak
+        return (dt.date(d.year, d.month, 1) - dt.timedelta(days=1)).isoformat()
     y, m = (d.year, d.month - 1) if d.month > 1 else (d.year - 1, 12)
     last = (dt.date(d.year, d.month, 1) - dt.timedelta(days=1)).day   # days in previous month
     return dt.date(y, m, min(d.day, last)).isoformat()
@@ -147,6 +149,7 @@ def build_snapshot(P, sec2, hits, asof):
 
     # liquidity: SMA(close * volume, 20) > 3 crore and close > 20 (that day, raw prices)
     cv20 = (close * Ps["volume"]).rolling(20, min_periods=20).mean().iloc[-1]
+    cv_today = (close * Ps["volume"]).iloc[-1]          # aaj ka turnover (page ka liquidity filter: today's turnover)
     last_close = close.iloc[-1]
     # ADR % = (SMA(High / Low, 20) - 1) * 100   (Chartink: Daily Sma(Daily High / Daily Low, 20) - 1) * 100)
     adr = ((Ps["high"] / Ps["low"]).rolling(20, min_periods=20).mean().iloc[-1] - 1) * 100
@@ -158,7 +161,7 @@ def build_snapshot(P, sec2, hits, asof):
     pr = lambda sr, s: None if sr is None or pd.isna(sr.get(s)) else round(float(sr[s]), 2)
 
     windows, groups, members, shits = {}, {}, {}, {}
-    for p in ("w", "m"):
+    for p in ("w", "m", "e"):
         st = win_start(asof, p)
         ti, ts, syms = top_groups(hits, sec2, st, asof)
         windows[p] = {"start": st, "end": asof}
@@ -179,10 +182,11 @@ def build_snapshot(P, sec2, hits, asof):
         ind, sub = sec2.get(sym.upper(), ("", ""))
         rec = {"s": sym, "i": ind, "g": sub, "c": round(float(last_close[sym]), 2),
                "v": round(float(cv20[sym]) / 1e7, 1),
+               "td": None if pd.isna(cv_today.get(sym)) else round(float(cv_today[sym]) / 1e7, 1),
                "r": None if pd.isna(adr.get(sym)) else round(float(adr[sym]), 2),
                "p1": pr(p1s, sym), "p2": pr(p2s, sym),
-               "f": {p: sym.upper() in members[p] for p in ("w", "m")},
-               "sh": {p: sym in shits[p] for p in ("w", "m")},
+               "f": {p: sym.upper() in members[p] for p in ("w", "m", "e")},
+               "sh": {p: sym in shits[p] for p in ("w", "m", "e")},
                "a": {}, "pt": {}, "cb": {}, "cd": {}, "up": {}}
         any_hit = False
         d_s = list(hh.index)
@@ -212,7 +216,9 @@ def build_snapshot(P, sec2, hits, asof):
         ind, sub = sec2.get(sym.upper(), ("", ""))
         gap.append({"s": sym, "i": ind, "g": sub, "pc": round(float(pc[sym]), 2), "o": round(float(op[sym]), 2),
                     "c": round(float(last_close[sym]), 2), "t": round(float(t50[sym]), 1),
-                    "tg": {p: sym.upper() in members[p] for p in ("w", "m")}})
+                    "v": None if pd.isna(cv20.get(sym)) else round(float(cv20[sym]) / 1e7, 1),
+                    "td": None if pd.isna(cv_today.get(sym)) else round(float(cv_today[sym]) / 1e7, 1),
+                    "tg": {p: sym.upper() in members[p] for p in ("w", "m", "e")}})
     gap.sort(key=lambda r: -(r["o"] / r["pc"]))
 
     # BB: Close >= Low + (High - Low) * 0.50   AND   Low == Min(5, Low)  (aaj ka low 5-din ka sabse neecha)
@@ -227,17 +233,17 @@ def build_snapshot(P, sec2, hits, asof):
         ind, sub = sec2.get(sym.upper(), ("", ""))
         bb.append({"s": sym, "i": ind, "g": sub, "c": round(float(last_close[sym]), 2), "t": round(float(t50[sym]), 1),
                    "r": None if pd.isna(adr.get(sym)) else round(float(adr[sym]), 2),
-                   "tg": {p: sym.upper() in members[p] for p in ("w", "m")}})
+                   "tg": {p: sym.upper() in members[p] for p in ("w", "m", "e")}})
     bb.sort(key=lambda r: r["s"])
 
     return {
-        "pv": SNAP_VER, "updated": asof, "demo": False, "strengths": list(STRENGTHS), "cycles": list(CYCLES), "fwd": list(FWD_DAYS),
+        "pv": SNAP_VER, "liq": True, "updated": asof, "demo": False, "strengths": list(STRENGTHS), "cycles": list(CYCLES), "fwd": list(FWD_DAYS),
         "liq_min_cr": LIQ_MIN / 1e7, "min_price": MIN_PRICE, "group_screeners": list(GROUP_SCREENERS),
         "gap_min_pct": GAP_MIN_PCT, "gap_min_turn_cr": GAP_MIN_TURN_CR, "bb_min_turn_cr": BB_MIN_TURN_CR,
         "windows": windows, "groups": groups,
-        "universe": {**{p: int(sum(1 for s in eligible if s.upper() in members[p])) for p in ("w", "m")}, "all": len(eligible)},
+        "universe": {**{p: int(sum(1 for s in eligible if s.upper() in members[p])) for p in ("w", "m", "e")}, "all": len(eligible)},
         "stocks": stocks, "gap": gap, "bb": bb,
-        "top": {p: sorted(members[p]) for p in ("w", "m")},   # top 5 group members (watchlist: keep only top-group stocks)
+        "top": {p: sorted(members[p]) for p in ("w", "m", "e")},   # top 5 group members (watchlist: keep only top-group stocks)
         "el": eligible,                                     # liquid stocks scanned (watchlist CSV: found vs not in scan)
     }
 

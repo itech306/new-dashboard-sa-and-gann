@@ -196,3 +196,23 @@ Chart sirf un stocks ka banta hai jo us din screeners / Gann / Gap Up lists me h
 - Chartink query me "7 days ago" wali line me `Max(320, 3 days ago Close)` likha hai, wahi literal rakha hai. Typo theek karna ho to `screeners.py` me `BR_A_FIX_7D = True`.
 
 Breakout Retest A/B pages ab 369 jaise chalte hain: **Top 5 groups / All stocks / IPO only (last 1 year)**, **Weekly / Monthly** window (top 5 Industry + Subgroup, wahi 20% in 5 Days / 13% in 5 Days / 13% in a Week hits se jaise gann.py me), Dots first, Max by High / Close, F&O aur 2%/5% circuit filters. Stocks wo dikhte hain jo selected date par A / B me aaye.
+
+
+## Badlav (Dec 2026)
+
+**Hataye gaye:** CT, Breakout Retest A, Breakout Retest B, SG Babies, BB aur alag Price-to-Time / 3-6-9 Time Cluster pages. **"369 + Price-to-Time" page rakha gaya hai**, saath me "369 / P2T same day" aur "369 / P2T first" toggles bhi.
+
+**Screener menu ab:** 369 + Price-to-Time, Gap Up, MB, PB, RB, Delayed EP, Reversal.
+
+**Liquidity filter (har screener, Sector & Group Movers, Gap Up aur 369 + Price-to-Time par):** purane "Avg turnover (50-day)" ki jagah. Do options, koi bhi 1 pass ho to stock aata hai: aaj ka turnover > 10 cr, YA 20-din avg turnover > 20 cr. Dono ke tick aur values badal sakte ho (browser yaad rakhta hai). Tick hata do to wo option ignore hota hai.
+Iske liye screener_data.json ki har row ke aakhir me 2 naye columns hain (20-din avg turnover, aaj ka turnover, crore me) aur `"liq": true`. Gann snapshot me `v` (20-din) aur `td` (aaj) hain, SNAP_VER = 3.
+
+**Conditions panel (on/off switch):** ab D4 (4% Daily), MB, PB, Delayed EP aur Reversal par hai. Jo condition screener ko define karti hai (D4 me 4% gain, MB me move %) wo "always on" hai. Cool-off wale screeners (20%/13% in 5d, 50% in 14d, 50% in 2m, weekly) par conditions sirf padh sakte ho, switch nahi, kyunki cool-off ki wajah se ek condition band karne se baaki hits badal jaate hain. RB ke apne filter buttons hain.
+
+**Month End window:** Weekly / Monthly ke saath ab "Month End" bhi. Ye pichle mahine ki aakhri date (30 / 28 / 31) se chuni hui date tak ka window hai. Monthly waise hi hai: pichle mahine ki usi date se. Gann snapshot ke top-5 groups ke liye `gann.py` me bhi `e` window hai.
+
+`gann.py` abhi bhi BB / Price-to-Time / 369 ka data banata hai (Gap Up aur 369 + P2T ke liye zaroori), BB page website me nahi hai.
+
+**IPO group (Group movers):** Industry aur Subgroup dono lists me sabse upar "IPO (last 1 year)" ki row hai. Isme us screener ke saare IPO stocks aate hain (top 5 groups ki limit ke bahar ke bhi). Row par click karo to sirf wahi IPO stocks dikhte hain. Wo apne Industry / Subgroup me bhi ginte rehte hain.
+
+**Close < filter:** Close > ke saath ab Close < bhi hai, sab screener pages, Gap Up aur 369 + Price-to-Time par.
