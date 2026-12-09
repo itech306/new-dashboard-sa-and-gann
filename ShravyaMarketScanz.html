@@ -53,6 +53,8 @@ h2{margin:0;font-size:18px;font-weight:600;letter-spacing:-.01em}
 #readout{min-height:24px;font-size:13px;color:var(--mut);display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
 #readout b{color:var(--fg)}
 #chart svg{display:block;width:100%;height:auto;touch-action:pan-y}
+#rt-readout{min-height:24px;font-size:13px;color:var(--mut);display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}#rt-readout b{color:var(--fg)}
+#rt-chart svg{display:block;width:100%;height:auto;touch-action:pan-y}.rtc{display:flex;flex-wrap:wrap;gap:8px}
 .ax{fill:var(--mut);font:10.5px var(--mono)}
 .chip{--k:var(--mut);display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;color:var(--k);background:color-mix(in srgb,var(--k) 15%,transparent);border:1px solid color-mix(in srgb,var(--k) 35%,transparent);white-space:nowrap}
 .chip::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--k)}
@@ -322,9 +324,14 @@ details.gd summary{cursor:pointer;padding:12px 0;font-weight:600;font-size:16px}
   <div class="ph"><h2>MR20 &amp; breadth</h2><div class="seg" id="range"><button data-n="30">30 days</button><button data-n="60" aria-pressed="true">60 days</button><button data-n="120">120 days</button><button data-n="250">1 year</button></div></div>
   <div id="readout" class="num"></div><div id="chart"></div><div class="legend" id="legend"></div>
 </section>
+<section class="panel rise" style="animation-delay:.25s" id="rt-panel">
+  <div class="ph"><h2>U4 : D4 ratio</h2><div class="rtc"><div class="seg" id="rt-range"><button data-n="30">30 days</button><button data-n="60" aria-pressed="true">60 days</button><button data-n="120">120 days</button><button data-n="250">1 year</button></div><div class="seg" id="rt-scale"><button data-s="log" aria-pressed="true">Log</button><button data-s="lin">Linear</button></div><div class="seg" id="rt-cap"><button data-c="1" aria-pressed="true">12x cap</button><button data-c="0">No cap</button></div><div class="seg" id="rt-sr"><button data-k="r5" aria-pressed="true">5D S/R</button><button data-k="r10">10D S/R</button><button data-k="">S/R off</button></div></div></div>
+  <div id="rt-readout" class="num"></div><div id="rt-chart"></div><div class="legend" id="rt-legend"></div><p class="fine" id="rt-sr-note" style="margin:0"></p>
+  <p class="fine" style="margin:0">Ratio = U4 summed over the last 5 (or 10) trading days divided by D4 summed over the same days. Dashed lines mark 0.5, 1, 2 and 4. R and S lines are resistance and support of the ratio itself: they come from its recent swing highs and lows (last 120 days or the chosen range, whichever is longer), merged when close, with the number of touches shown after the dot. Log scale keeps every level readable; the readout always shows the real ratio.</p>
+</section>
 <section class="panel rise" style="animation-delay:.3s">
   <div class="ph"><h2>Day by day</h2><label style="font-size:13px;color:var(--mut)">Regime <select id="f"><option value="">All</option></select></label> <label style="font-size:13px;color:var(--mut);margin-left:10px">T3A <select id="f3"><option value="">All</option><option value="Bullish">Bullish</option><option value="Cautious">Cautious</option><option value="Neutral">Neutral</option><option value="BC">Bullish + Cautious</option></select></label></div>
-  <div class="tbl" tabindex="0"><table><thead><tr><th>Date</th><th class="r">MR20</th><th class="r">Move</th><th class="r">U4</th><th class="r">D4</th><th class="r">W20</th><th>Regime</th><th>T3A</th><th>Setup</th><th>Note</th></tr></thead><tbody id="rows"></tbody></table></div>
+  <div class="tbl" tabindex="0"><table><thead><tr><th>Date</th><th class="r">MR20</th><th class="r">Move</th><th class="r">U4</th><th class="r">D4</th><th class="r">W20</th><th class="r">5D</th><th class="r">10D</th><th>Regime</th><th>T3A</th><th>Setup</th><th>Note</th></tr></thead><tbody id="rows"></tbody></table></div>
   <button class="more" id="more">Show more</button>
 </section>
 <details class="gd"><summary>Regime guide (data from 2016 to 2026)</summary>
@@ -410,7 +417,7 @@ function gauge(v,color){var g=$("gauge");g.textContent="";var W=300,cx=150,cy=15
 function today(){var r=rows[rows.length-1],p=rows[rows.length-2]||r,h=$("hero");
  h.style.setProperty("--c",col(r.regime));$("asof").textContent=fd(r.date);var u=$("upd");if(u)u.querySelector("b").textContent=fd(r.date);var hu=$("hm-u");if(hu)hu.textContent=fd(r.date);var hr=$("hm-r");if(hr){hr.textContent=r.regime;$("hm-g").style.setProperty("--c",col(r.regime));$("hm-v").textContent=r.MR20.toFixed(1)}
  var b=$("t-regime");b.textContent=r.regime;b.style.setProperty("--c",col(r.regime));
- $("t-setup").textContent=r.setup||"";var n=$("t-note");n.textContent=r.note||"No special flags.";var t3=$("t-t3a"),tv=t3v(r),tl=t3l(tv);t3.textContent="T3A, next 3 days: "+tl[0]+" (score "+(tv>0?"+":"")+tv+"). MR20 zone, streak and W20 decide it.";t3.style.color=tl[1];
+ $("t-setup").textContent=r.setup||"";var n=$("t-note");n.textContent=r.note||"No special flags.";var t3=$("t-t3a"),tv=t3v(r),tl=t3x(r)?t3l(tv):["No signal","var(--mut)"];t3.textContent=t3x(r)?"T3A, next 3 days: "+tl[0]+" (score "+(tv>0?"+":"")+tv+"). MR20 zone, streak and W20 decide it.":"T3A: no signal in this regime (works only in Oversold / Overbought / Overextended / Falling).";t3.style.color=tl[1];
  count($("g-num"),r.MR20,1);gauge(r.MR20,col(r.regime));
  var L=rows.slice(-20),S=$("stats");S.textContent="";
  [["MR20",r.MR20,r.MR20_change,"MR20","var(--acc)",1],["U4 · up 4%+",r.U4,r.U4-p.U4,"U4","var(--up)",0],["D4 · down 4%+",r.D4,r.D4-p.D4,"D4","var(--dn)",0],["W20 · up 20%+ in 5 days",r.W20,r.W20-p.W20,"W20","var(--acc2)",0]].forEach(function(x){
@@ -419,12 +426,13 @@ function today(){var r=rows[rows.length-1],p=rows[rows.length-2]||r,h=$("hero");
   d.firstChild.textContent=x[0];d.children[2].textContent="vs yesterday "+(x[2]>0?"+":"")+(x[5]?x[2].toFixed(1):x[2]);
   d.appendChild(spark(L.map(function(z){return z[x[3]]}),x[4]));S.appendChild(d);count(d.children[1],x[1],x[5])})}
 function t3v(r){if(r.t3a!=null)return r.t3a;var m=r.MR20,s=m<20?2:m<40?1:m<60?0:m<80?-1:-2;if((r.down_streak||0)>=3)s++;if((r.up_streak||0)>=4)s--;if(r.W20>=20)s--;return s}
+function t3x(r){return/^(Oversold|Overbought|Overextended|Falling \(3\+ days\))$/.test(r.regime||"")}
 function t3l(s){return s>=1?["Bullish","var(--up)"]:s<=-1?["Cautious","var(--dn)"]:["Neutral","var(--mut)"]}
-function t3c(r){var v=t3v(r),l=t3l(v),c=document.createElement("td"),b=document.createElement("b");b.textContent=l[0];b.title="T3A score "+(v>0?"+":"")+v;b.style.color=l[1];c.appendChild(b);return c}
-function table(){var f=$("f").value,g3=$("f3").value,list=[];for(var i=rows.length-1;i>=0;i--){var L=t3l(t3v(rows[i]))[0];if((!f||key(rows[i].regime)===f)&&(!g3||(g3==="BC"?L!=="Neutral":L===g3)))list.push(rows[i])}
+function t3c(r){var v=t3v(r),l=t3x(r)?t3l(v):["\u2014","var(--mut)"],c=document.createElement("td"),b=document.createElement("b");b.textContent=l[0];b.title=t3x(r)?"T3A score "+(v>0?"+":"")+v:"T3A: no signal in this regime";b.style.color=l[1];c.appendChild(b);return c}
+function table(){var f=$("f").value,g3=$("f3").value,list=[];for(var i=rows.length-1;i>=0;i--){var L=t3x(rows[i])?t3l(t3v(rows[i]))[0]:"\u2014";if((!f||key(rows[i].regime)===f)&&(!g3||(g3==="BC"?(L==="Bullish"||L==="Cautious"):L===g3)))list.push(rows[i])}
  var tb=$("rows");tb.textContent="";list.slice(0,shown).forEach(function(r){var tr=document.createElement("tr");
   tr.appendChild(td(fd(r.date),"num"));tr.appendChild(td(r.MR20.toFixed(1),"r num"));tr.appendChild(td(sg(r.MR20_change),"r num "+(r.MR20_change>0?"pos":r.MR20_change<0?"neg":"")));
-  tr.appendChild(td(r.U4,"r num"));tr.appendChild(td(r.D4,"r num"));tr.appendChild(td(r.W20,"r num"));
+  tr.appendChild(td(r.U4,"r num"));tr.appendChild(td(r.D4,"r num"));tr.appendChild(td(r.W20,"r num"));tr.appendChild(td(r.r5==null?"\u2013":r.r5.toFixed(2),"r num"));tr.appendChild(td(r.r10==null?"\u2013":r.r10.toFixed(2),"r num"));
   var c=document.createElement("td");c.appendChild(chip(r.regime));tr.appendChild(c);tr.appendChild(t3c(r));tr.appendChild(td(r.setup||"","st"));tr.appendChild(td(r.note,"nt"));tb.appendChild(tr)});
  $("more").hidden=list.length<=shown}
 function readout(i){var r=rows[i],e=$("readout");e.textContent="";function part(l,v,c){var s=document.createElement("span");s.appendChild(document.createTextNode(l+" "));var b=document.createElement("b");b.textContent=v;if(c)b.className=c;s.appendChild(b);e.appendChild(s)}
@@ -448,18 +456,74 @@ function chart(){var host=$("chart"),W=Math.max(300,host.clientWidth||700),data=
  var vl=el("line",{y1:pT,y2:top+H2,stroke:"var(--acc)","stroke-width":1,opacity:0,"pointer-events":"none"},sv),hit=el("rect",{x:pL,y:0,width:pw,height:H,fill:"transparent"},sv);
  function mv(ev){var b=sv.getBoundingClientRect(),px=(ev.clientX-b.left)*(W/b.width),i=Math.max(0,Math.min(n-1,Math.round((px-pL)/pw*(n-1))));vl.setAttribute("x1",x(i));vl.setAttribute("x2",x(i));vl.setAttribute("opacity",.7);readout(rows.length-n+i)}
  hit.addEventListener("pointermove",mv);hit.addEventListener("pointerdown",mv);hit.addEventListener("pointerleave",function(){vl.setAttribute("opacity",0);readout(rows.length-1)});readout(rows.length-1)}
+
+/* ---- U4:D4 ratio panel ---- */
+var rtN=60,rtLog=true,rtCap=true,rtSR="r5";
+var RT_Z=[["Thrust Exhaustion",4,Infinity,"var(--c-Overextended)","THRUST EXHAUSTION ≥4"],["Strong Bull",2,4,"var(--c-Trending)","STRONG BULL 2–4"],["Healthy",1,2,"var(--acc)","HEALTHY 1–2"],["Bearish",.5,1,"var(--c-Falling)","BEARISH 0.5–1"],["Oversold",0,.5,"var(--c-Oversold)","OVERSOLD <0.5"]];
+function rtZone(v){return v==null?null:v>=4?RT_Z[0]:v>=2?RT_Z[1]:v>=1?RT_Z[2]:v>=.5?RT_Z[3]:RT_Z[4]}
+function rtf(v){return v==null?"–":v.toFixed(2)}
+function ensureRatio(list){if(!list.length||list[list.length-1].r5!=null)return;
+ list.forEach(function(r,i){var u5=0,d5=0,u10=0,d10=0,k;r.r5=r.r10=null;
+  if(i>=4){for(k=i-4;k<=i;k++){u5+=list[k].U4;d5+=list[k].D4}r.r5=Math.round(u5/Math.max(d5,1)*100)/100}
+  if(i>=9){for(k=i-9;k<=i;k++){u10+=list[k].U4;d10+=list[k].D4}r.r10=Math.round(u10/Math.max(d10,1)*100)/100}})}
+function rtLevels(key){var src=rows.slice(-Math.max(rtN,120)),k=key==="r10"?4:3,hi=[],lo=[],i,j;
+ for(i=k;i<src.length-k;i++){var v=src[i][key];if(v==null)continue;var ph=true,pl=true;
+  for(j=1;j<=k;j++){var a=src[i-j][key],b=src[i+j][key];if(a==null||b==null){ph=pl=false;break}if(!(v>=a&&v>b))ph=false;if(!(v<=a&&v<b))pl=false}
+  if(ph)hi.push(v);if(pl)lo.push(v)}
+ function cl(a){a.sort(function(x,y){return x-y});var out=[],cur=null;a.forEach(function(v){if(cur&&v<=cur.max*1.15){cur.s+=v;cur.n++;cur.max=v}else{cur={s:v,n:1,max:v};out.push(cur)}});return out.map(function(c){return{v:c.s/c.n,n:c.n}})}
+ var last=src[src.length-1][key];
+ return{cur:last,res:cl(hi).filter(function(c){return c.v>last}).slice(0,2),sup:cl(lo).filter(function(c){return c.v<last}).reverse().slice(0,2)}}
+function rtReadout(i){var r=rows[i],e=$("rt-readout"),z=rtZone(r.r5);e.textContent="";
+ function part(l,v,c){var s=document.createElement("span");s.appendChild(document.createTextNode(l+" "));var b=document.createElement("b");b.textContent=v;if(c)b.style.color=c;s.appendChild(b);e.appendChild(s)}
+ part("",fd(r.date));part("5D",rtf(r.r5)+"x",z?z[3]:null);part("10D",rtf(r.r10)+"x");part("U4",r.U4);part("D4",r.D4);
+ if(z){var c=document.createElement("span");c.className="chip";c.style.setProperty("--k",z[3]);c.textContent=z[0];e.appendChild(c)}}
+function ratio(){var host=$("rt-chart");if(!host||!rows.length)return;
+ var W=Math.max(300,host.clientWidth||700),data=rows.slice(-rtN),n=data.length,pL=38,pR=12,pT=10,pB=22,H=W<520?240:300,pH=H-pT-pB,pw=W-pL-pR,narrow=W<520,CAP=12,lo=rtLog?.1:0,vals=[];
+ data.forEach(function(r){if(r.r5!=null)vals.push(r.r5);if(r.r10!=null)vals.push(r.r10)});
+ var hi=rtCap?13:Math.max(5,Math.max.apply(null,vals)*1.08);
+ function pv(v){if(v==null)return null;v=rtCap?Math.min(v,CAP):v;return rtLog?Math.max(v,lo):v}
+ function yy(v){v=Math.min(Math.max(v,rtLog?lo:0),hi);var f=rtLog?(Math.log(v)-Math.log(lo))/(Math.log(hi)-Math.log(lo)):v/hi;return pT+pH*(1-f)}
+ function x(i){return pL+pw*i/(n-1||1)}
+ host.textContent="";var sv=el("svg",{viewBox:"0 0 "+W+" "+H},host);
+ RT_Z.forEach(function(z){var a=z[1]===0?lo:z[1],b=z[2]===Infinity?hi:z[2];if(a>=hi)return;var y1=yy(b),y0=yy(a);
+  el("rect",{x:pL,y:y1,width:pw,height:Math.max(0,y0-y1),fill:z[3],opacity:.14},sv);
+  var t=el("text",{x:pL+6,y:(y0+y1)/2+3.5,class:"ax"},sv);t.setAttribute("style","fill:"+z[3]+";font-weight:600");t.textContent=narrow?z[0].split(" ")[0].toUpperCase():z[4]});
+ [.5,1,2,4].forEach(function(v){el("line",{x1:pL,x2:W-pR,y1:yy(v),y2:yy(v),stroke:"var(--mut)","stroke-dasharray":"4 4",opacity:.7},sv)});
+ [.1,.5,1,2,4,8,12].forEach(function(v){if(v>hi||v<lo)return;var t=el("text",{x:pL-6,y:yy(v)+3.5,"text-anchor":"end",class:"ax"},sv);t.textContent=v+"x"});
+
+ var srn=$("rt-sr-note");srn.textContent="";
+ if(rtSR){var labY=[],L=rtLevels(rtSR),nm=rtSR==="r10"?"10D":"5D";
+  function lvl(c,kind){var v=c.v;if(rtCap&&v>CAP)return;if(v>hi||v<lo)return;var y=yy(v),cc=kind==="R"?"var(--dn)":"var(--up)";
+   el("line",{x1:pL,x2:W-pR,y1:y,y2:y,stroke:cc,"stroke-width":1.6,"stroke-dasharray":"7 4"},sv);
+   var ty=y-4;labY.forEach(function(q){if(Math.abs(ty-q)<13)ty=q+13});labY.push(ty);var t=el("text",{x:W-pR-4,y:ty,"text-anchor":"end",class:"ax"},sv);t.setAttribute("style","fill:"+cc+";font-weight:700");t.textContent=kind+" "+v.toFixed(2)+"x"+(c.n>1?" ·"+c.n:"")}
+  L.res.forEach(function(c){lvl(c,"R")});L.sup.forEach(function(c){lvl(c,"S")});
+  function fmt(a){return a.length?a.map(function(c){return c.v.toFixed(2)+"x ("+c.n+(c.n>1?" touches":" touch")+")"}).join(", "):"none in range"}
+  srn.textContent=nm+" now "+rtf(L.cur)+"x. Resistance: "+fmt(L.res)+". Support: "+fmt(L.sup)+"."}
+ function path(key){var d="",on=false;data.forEach(function(r,i){var v=pv(r[key]);if(v==null){on=false;return}d+=(on?"L":"M")+x(i).toFixed(1)+" "+yy(v).toFixed(1);on=true});return d}
+ el("path",{d:path("r10"),fill:"none",stroke:"var(--c-Caution)","stroke-width":2,"stroke-dasharray":"2 4","stroke-linecap":"round"},sv);
+ el("path",{d:path("r5"),fill:"none",stroke:"var(--fg)","stroke-width":2.4,"stroke-linejoin":"round","stroke-linecap":"round"},sv);
+ var l=data[n-1];if(l.r5!=null)el("circle",{cx:x(n-1),cy:yy(pv(l.r5)),r:5.5,fill:"var(--bg)",stroke:"var(--fg)","stroke-width":2.5},sv);
+ var tk=narrow?4:6;for(var k=0;k<tk;k++){var i=Math.round((n-1)*k/(tk-1)),p=data[i].date.split("-"),t=el("text",{x:x(i),y:H-5,"text-anchor":k==0?"start":k==tk-1?"end":"middle",class:"ax"},sv);t.textContent=p[2]+" "+MON[+p[1]-1]}
+ var vl=el("line",{y1:pT,y2:pT+pH,stroke:"var(--acc)","stroke-width":1,opacity:0,"pointer-events":"none"},sv),hit=el("rect",{x:pL,y:0,width:pw,height:H,fill:"transparent"},sv);
+ function mv(ev){var b=sv.getBoundingClientRect(),px=(ev.clientX-b.left)*(W/b.width),i=Math.max(0,Math.min(n-1,Math.round((px-pL)/pw*(n-1))));vl.setAttribute("x1",x(i));vl.setAttribute("x2",x(i));vl.setAttribute("opacity",.7);rtReadout(rows.length-n+i)}
+ hit.addEventListener("pointermove",mv);hit.addEventListener("pointerdown",mv);hit.addEventListener("pointerleave",function(){vl.setAttribute("opacity",0);rtReadout(rows.length-1)});rtReadout(rows.length-1)}
+function ratioInit(){
+ var lg=$("rt-legend");function sp(k,t,line){var s=document.createElement("span"),i=document.createElement("i");s.style.setProperty("--k",k);if(line){i.style.borderRadius="2px";i.style.height="3px";i.style.width="14px";i.style.verticalAlign="3px"}s.appendChild(i);s.appendChild(document.createTextNode(t));lg.appendChild(s)}
+ sp("var(--fg)","5D ratio",1);sp("var(--c-Caution)","10D ratio (dotted)",1);sp("var(--dn)","R resistance",1);sp("var(--up)","S support",1);RT_Z.forEach(function(z){sp(z[3],z[0]+" "+z[4].replace(/^[A-Z ]+/,""))});
+ function seg(id,key,cb){$(id).addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;Array.prototype.forEach.call($(id).children,function(x){x.setAttribute("aria-pressed",x===b)});cb(b.dataset[key]);ratio()})}
+ seg("rt-range","n",function(v){rtN=Math.min(+v,rows.length)});seg("rt-scale","s",function(v){rtLog=v==="log"});seg("rt-cap","c",function(v){rtCap=v==="1"});seg("rt-sr","k",function(v){rtSR=v})}
 function init(){
  var s=$("f");REG.forEach(function(k){var o=document.createElement("option");o.value=k;o.textContent=k;s.appendChild(o)});
  REG.forEach(function(k){var sp=document.createElement("span"),i=document.createElement("i");sp.style.setProperty("--k",col(k));sp.appendChild(i);sp.appendChild(document.createTextNode(k));$("legend").appendChild(sp)});
  $("range").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;rangeN=Math.min(+b.dataset.n,rows.length);Array.prototype.forEach.call($("range").children,function(x){x.setAttribute("aria-pressed",x===b)});chart()});
  s.addEventListener("change",function(){shown=12;table()});$("f3").addEventListener("change",function(){shown=12;table()});$("more").addEventListener("click",function(){shown+=25;table()});
- $("theme").addEventListener("click",function(){var r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";today();chart()});
+ $("theme").addEventListener("click",function(){var r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches;r.dataset.theme=dark?"light":"dark";today();chart();ratio()});
 }
-function go(list){rows=list;if(rangeN>rows.length)rangeN=rows.length;today();table();chart();if(window.ResizeObserver){var t,w=$("chart").clientWidth;new ResizeObserver(function(){var n=$("chart").clientWidth;if(n===w)return;w=n;clearTimeout(t);t=setTimeout(chart,80)}).observe($("chart"))}}
+function go(list){rows=list;ensureRatio(rows);if(rangeN>rows.length)rangeN=rows.length;if(rtN>rows.length)rtN=rows.length;today();table();chart();ratio();if(window.ResizeObserver){var t,w=$("chart").clientWidth;new ResizeObserver(function(){var n=$("chart").clientWidth;if(n===w)return;w=n;clearTimeout(t);t=setTimeout(function(){chart();ratio()},80)}).observe($("chart"))}}
 function fromSample(){var out=SAMPLE.rows.map(function(a){return{date:a[0],MR20:a[1],U4:a[2],D4:a[3],W20:a[4],MR20_change:a[5],regime:a[6],note:a[7],setup:a[8]||""}});out[out.length-1].setup=SAMPLE.setup;return out}
-var GUIDE=[["Oversold","MR20 < 20",179,.94,"Bounce / dip setups (bottom fishing)"],["Falling (3+ days)","MR20 fell 3+ days in a row",256,-.08,"Reversal setups (naye long ruk ke)"],["Danger","MR20 < 35 or D4 >= 80 sharp selloff",266,-.12,"Defensive / small size; capital protect karo"],["Chop","3+ MR20 flips in 5 days + no U4/D4 dominance",400,-.06,"SIIPS + Fades (breakout avoid)"],["Caution","Transition / mixed breadth or elevated W20",1003,.02,"Half size: selective trades, chase mat karo"],["Trending","MR20 50-80 + strong U4 dominance + W20 <= 14",166,.35,"Full size: Continuation + Quality Breakouts"],["Overbought","MR20 >= 80 (W20 < 15)",276,.21,"Caution, breakout chhota size, hold wale chalne do"],["Overextended","MR20 >= 80 and W20 >= 15",155,.04,"Parabolic short / caution, fresh breakout nahi"]];
-function buildGuide(){var g=$("guide");GUIDE.forEach(function(r){var tr=document.createElement("tr"),c=document.createElement("td");c.appendChild(chip(r[0]));tr.appendChild(c);tr.appendChild(td(r[1]));tr.appendChild(td(r[2],"r num"));tr.appendChild(td((r[3]>0?"+":"")+r[3].toFixed(2)+"%","r num "+(r[3]>0?"pos":"neg")));tr.appendChild(td(r[4]));g.appendChild(tr)})}
-init();buildGuide();
+var GUIDE=[["Oversold","MR20 < 20",179,.94,"Bounce / dip setups (bottom fishing)"],["Falling (3+ days)","MR20 fell 3+ days in a row",256,-.08,"Reversal setups (naye long ruk ke)"],["Danger","MR20 < 35 or D4 >= 80 sharp selloff",266,-.12,"Defensive / small size; capital protect karo"],["Chop","3+ MR20 flips in 5 days + no U4/D4 dominance",400,-.06,"SIIPS + Fades (breakout avoid)"],["Caution","Transition / mixed breadth: MR20 35-50, or 50-80 with U4 not ahead of D4 (or D4 above 40), or elevated W20",497,null,"Half size: selective trades, chase mat karo"],["Trending","MR20 50-80 + U4 > D4 + D4 <= 40 + W20 <= 14",672,null,"Full size: Continuation + Quality Breakouts"],["Overbought","MR20 >= 80 (W20 < 15)",276,.21,"Caution, breakout chhota size, hold wale chalne do"],["Overextended","MR20 >= 80 and W20 >= 15",155,.04,"Parabolic short / caution, fresh breakout nahi"]];
+function buildGuide(){var g=$("guide");GUIDE.forEach(function(r){var tr=document.createElement("tr"),c=document.createElement("td");c.appendChild(chip(r[0]));tr.appendChild(c);tr.appendChild(td(r[1]));tr.appendChild(td(r[2],"r num"));tr.appendChild(r[3]==null?td("\u2014","r num"):td((r[3]>0?"+":"")+r[3].toFixed(2)+"%","r num "+(r[3]>0?"pos":"neg")));tr.appendChild(td(r[4]));g.appendChild(tr)})}
+init();ratioInit();buildGuide();
 /* Live mode: use data.json if available, otherwise the demo sample */
 fetch("data.json",{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){go(j.rows)}).catch(function(){go(fromSample())});
 })();
