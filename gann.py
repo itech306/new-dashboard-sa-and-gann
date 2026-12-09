@@ -26,7 +26,6 @@ import numpy as np
 import pandas as pd
 
 from screeners import MIN_PRICE, load_sectors
-import charts
 
 STRENGTHS = (10, 20, 30, 40)
 FWD_DAYS = (1, 2)                              # "upcoming": 369 / Price-to-Time ka hit agle 1 ya 2 din (bars) me aane wala hai
@@ -343,7 +342,7 @@ def run(hist: pd.DataFrame, payload: dict, sector_csv: str, out_path: str):
         if d == all_dates[-1]:
             latest = out
     for fn in os.listdir(snap_dir):                      # SNAP_DAYS se purane snapshots hata do
-        if fn.endswith(".json") and fn not in ("index.json", "chart_data.json", "px.json", "hist.json") and fn[:-5] not in set(snap_dates):
+        if fn.endswith(".json") and fn not in ("index.json", "px.json", "hist.json") and fn[:-5] not in set(snap_dates):
             os.remove(os.path.join(snap_dir, fn))
     with open(os.path.join(snap_dir, "index.json"), "w") as f:
         json.dump({"latest": all_dates[-1], "dates": snap_dates}, f, separators=(",", ":"))
@@ -357,11 +356,6 @@ def run(hist: pd.DataFrame, payload: dict, sector_csv: str, out_path: str):
         build_px(P, all_dates[-PX_DAYS:], snap_dates, snap_dir, extra={h[2] for h in hits})
     except Exception as e:
         print("px.json skipped:", e)
-    try:                                                  # hover/expand chart data; never breaks the daily job
-        need = {h[2] for h in hits} | {r["s"] for r in latest["stocks"]} | {r["s"] for r in latest["gap"]} | {r["s"] for r in latest["bb"]}
-        charts.build(hist, need, os.path.join(snap_dir, "chart_data.json"))
-    except Exception as e:
-        print("chart_data.json skipped:", e)
     print(f"gann_data.json: {len(latest['stocks'])} stocks with a hit, {len(latest['gap'])} gap-ups, {len(latest['bb'])} BB; "
           f"{built} snapshot(s) built, {len(snap_dates)} kept in {SNAP_DIR}/")
     return latest
