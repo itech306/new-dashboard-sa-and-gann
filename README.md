@@ -216,3 +216,15 @@ Iske liye screener_data.json ki har row ke aakhir me 2 naye columns hain (20-din
 **IPO group (Group movers):** Industry aur Subgroup dono lists me sabse upar "IPO (last 1 year)" ki row hai. Isme us screener ke saare IPO stocks aate hain (top 5 groups ki limit ke bahar ke bhi). Row par click karo to sirf wahi IPO stocks dikhte hain. Wo apne Industry / Subgroup me bhi ginte rehte hain.
 
 **Close < filter:** Close > ke saath ab Close < bhi hai, sab screener pages, Gap Up aur 369 + Price-to-Time par.
+
+## Sector Rotation (Sector & Group Movers menu)
+
+Naya page **Sector & Group Movers > Sector Rotation** (`#sector-rotation`). Ye batata hai ki strong stocks ab kis Industry / Subgroup se aa rahe hain aur pehle kis se aa rahe the, yani paisa kahan se kahan ja raha hai.
+
+- Data wahi hai jo Group Movers me hota hai: `screener_data.json` ke **20% in 5 Days, 13% in 5 Days, 13% in a Week** hits (`GRPSC`) + `sector_map.csv`. Koi naya Python / workflow change nahi.
+- Hafte-hafte ka heatmap (4 / 6 / 8 weeks, Industry ya Subgroup). Har number = us hafte us group ke unique movers; rang = us hafte ke saare movers me uska hissa.
+- **Now** = pichhle 2 hafte, **Before** = usse pehle ke hafte. Share ka fark (pp) dekh kar status: **Rotating IN** (share +2.5 pp aur 30%+ upar; Subgroup me 1.5 pp), **Rotating OUT** (ulta), **New leader** (ab top 5, pehle top 10 me nahi), **Steady leader** (dono me top 5).
+- Upar ek line me verdict aata hai ("money is moving out of X and into Y") aur total movers per week ka trend (market me momentum badh raha hai ya thanda ho raha hai).
+- Row par click karo to us group ke recent stocks khulte hain (hover chart, expand viewer aur Copy tickers kaam karte hain). Date picker se purani date par bhi rotation dekh sakte ho.
+- Liquidity filter (Group Movers wala) yahan bhi lagta hai. `screener_data.json` sirf ~100 din ke hits rakhta hai, isliye 8 weeks tak hi dekha ja sakta hai.
+- Thresholds `index.html` me `srCalc()` ke andar hain (`MIN`, `DT`) aur Recent weeks ka size `SRR`.
