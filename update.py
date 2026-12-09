@@ -334,6 +334,23 @@ def main():
         import traceback
         traceback.print_exc()
         print(f"::warning::gann_data.json nahi bana: {e}")
+    # stock charts: screener hits + Gann / Gap Up / BB stocks ke liye gann_history/h/SYMBOL.json (OHLCV)
+    try:
+        import charts
+        syms = {h[2] for h in sp["hits"]}
+        try:
+            with open(GANN_OUT) as fh:
+                gd = json.load(fh)
+            for k in ("stocks", "gap", "bb"):
+                for r in gd.get(k, []):
+                    syms.add(r["s"] if "s" in r else r["o"]["s"])
+        except Exception:
+            pass
+        charts.build(hist, syms, os.path.join(os.path.dirname(GANN_OUT), "gann_history", "h"))
+    except Exception as e:  # noqa: BLE001
+        import traceback
+        traceback.print_exc()
+        print(f"::warning::chart data nahi bana: {e}")
 
 
 def load_mm_csv():

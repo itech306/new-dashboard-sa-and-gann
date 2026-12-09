@@ -3,64 +3,121 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>TradingView Chart</title>
+<title>Chart</title>
 <style>
-  html, body {
-    height: 100%;
-    width: 100%;
-    margin: 0;
-    padding: 0;
-    overflow: hidden;
-    background: #131722;
-  }
-  html[data-t="light"], html[data-t="light"] body {
-    background: #ffffff;
-  }
-  .tradingview-widget-container,
-  .tradingview-widget-container__widget {
-    height: 100%;
-    width: 100%;
-  }
+  :root{--bg:#131722;--fg:#d1d4dc;--mut:#787b86;--grid:#1e222d;--bd:#2a2e39;--up:#26a69a;--dn:#ef5350;--btn:#2a2e39}
+  html[data-t="light"]{--bg:#fff;--fg:#131722;--mut:#6a6d78;--grid:#f0f3fa;--bd:#e0e3eb;--btn:#f0f3fa}
+  html,body{height:100%;width:100%;margin:0;padding:0;overflow:hidden;background:var(--bg);color:var(--fg);
+    font:12px/1.3 -apple-system,BlinkMacSystemFont,"Trebuchet MS",Roboto,Ubuntu,sans-serif}
+  #app{display:flex;flex-direction:column;height:100%}
+  #bar{display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid var(--bd);flex:0 0 auto}
+  #bar b{font-size:14px;margin-right:6px}
+  #bar button{background:none;border:0;color:var(--fg);padding:4px 9px;border-radius:4px;cursor:pointer;font:inherit}
+  #bar button:hover{background:var(--btn)}
+  #bar button.on{background:var(--btn);color:#2962ff;font-weight:600}
+  #wrap{position:relative;flex:1 1 auto;min-height:0}
+  #c{position:absolute;inset:0}
+  #lg{position:absolute;left:10px;top:6px;z-index:5;pointer-events:none;font-size:12px;white-space:nowrap;text-shadow:0 0 4px var(--bg)}
+  #lg .s{font-weight:600;margin-right:8px}
+  #lg .k{color:var(--mut);margin-left:6px}
+  #lg .v{margin-left:2px}
+  #lg .vol{display:block;margin-top:3px;color:var(--mut)}
+  #msg{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;color:var(--mut);padding:20px;font-size:13px}
+  html.emb #bar{display:none}
 </style>
 </head>
 <body>
-<div class="tradingview-widget-container" id="tv-wrap">
-  <div class="tradingview-widget-container__widget"></div>
+<div id="app">
+  <div id="bar"><b id="t"></b><button data-tf="D" class="on">D</button><button data-tf="W">W</button><button data-tf="M">M</button></div>
+  <div id="wrap"><div id="c"></div><div id="lg"></div><div id="msg"></div></div>
 </div>
+<script src="lightweight-charts.js"></script>
 <script>
 (function () {
   var q = new URLSearchParams(window.__P || window.location.search);
-  var rawSym = (q.get("s") || "NIFTY").trim().toUpperCase();
-  var sym = rawSym.indexOf(":") >= 0 ? rawSym : "NSE:" + rawSym;
+  var raw = (q.get("s") || "NIFTY").trim().toUpperCase().replace(/^[A-Z]+:/, "").replace(/\.NS$/, "").replace(/-EQ$/, "");
   var theme = q.get("t") === "light" ? "light" : "dark";
-  var isEmbed = q.get("embed") === "1";
+  var emb = q.get("embed") === "1";
+  var R = document.documentElement;
+  R.setAttribute("data-t", theme);
+  if (emb) R.classList.add("emb");
+  document.title = raw + " \u00b7 Chart";
+  document.getElementById("t").textContent = raw;
 
-  document.documentElement.setAttribute("data-t", theme);
-  document.title = rawSym + " \u00b7 TradingView";
+  var dark = theme === "dark";
+  var C = dark ? {bg: "#131722", fg: "#d1d4dc", grid: "#1e222d", bd: "#2a2e39", mut: "#787b86"}
+               : {bg: "#ffffff", fg: "#131722", grid: "#f0f3fa", bd: "#e0e3eb", mut: "#6a6d78"};
+  var UP = "#26a69a", DN = "#ef5350";
+  var $ = function (id) { return document.getElementById(id); };
+  var msg = $("msg");
+  function fail(t) { msg.style.display = "flex"; msg.textContent = t; $("lg").textContent = ""; }
 
-  var cfg = {
-    autosize: true,
-    symbol: sym,
-    interval: "D",
-    timezone: "Asia/Kolkata",
-    theme: theme,
-    style: "1",
-    locale: "en",
-    allow_symbol_change: !isEmbed,
-    hide_top_toolbar: isEmbed,
-    hide_side_toolbar: isEmbed,
-    hide_legend: false,
-    save_image: !isEmbed,
-    calendar: false,
-    support_host: "https://www.tradingview.com"
-  };
+  var file = "gann_history/h/" + raw.replace(/[^A-Za-z0-9_-]/g, "_") + ".json";
+  fetch(file, {cache: "no-cache"}).then(function (r) { if (!r.ok) throw 0; return r.json(); })
+    .then(start).catch(function () { fail("Chart data not available for " + raw + ". Run the Update workflow once."); });
 
-  var s = document.createElement("script");
-  s.type = "text/javascript";
-  s.src = "https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js";
-  s.async = true;
-  s.textContent = JSON.stringify(cfg);
-  document.getElementById("tv-wrap").appendChild(s);
+  function start(d) {
+    var daily = d.t.map(function (t, i) { return {time: t, open: d.o[i], high: d.h[i], low: d.l[i], close: d.c[i], vol: d.v[i]}; });
+    var chart = LightweightCharts.createChart($("c"), {
+      autoSize: true,
+      layout: {background: {type: "solid", color: C.bg}, textColor: C.fg, fontSize: 12},
+      grid: {vertLines: {color: C.grid}, horzLines: {color: C.grid}},
+      crosshair: {mode: 0},
+      rightPriceScale: {borderColor: C.bd, scaleMargins: {top: 0.08, bottom: 0.22}},
+      timeScale: {borderColor: C.bd, rightOffset: 6, timeVisible: false, fixLeftEdge: false},
+      localization: {priceFormatter: function (p) { return p.toLocaleString("en-IN", {minimumFractionDigits: 2, maximumFractionDigits: 2}); }}
+    });
+    var cs = chart.addCandlestickSeries({upColor: UP, downColor: DN, borderUpColor: UP, borderDownColor: DN, wickUpColor: UP, wickDownColor: DN});
+    var vs = chart.addHistogramSeries({priceFormat: {type: "volume"}, priceScaleId: "vol", lastValueVisible: false, priceLineVisible: false});
+    chart.priceScale("vol").applyOptions({scaleMargins: {top: 0.82, bottom: 0}});
+
+    var cur = [];
+    function agg(tf) {
+      if (tf === "D") return daily;
+      var out = [], g = null, key = null;
+      daily.forEach(function (b) {
+        var dt = new Date(b.time + "T00:00:00Z"), k;
+        if (tf === "M") k = b.time.slice(0, 7);
+        else { var t = new Date(dt); t.setUTCDate(t.getUTCDate() - ((t.getUTCDay() + 6) % 7)); k = t.toISOString().slice(0, 10); }
+        if (k !== key) { g = {time: b.time, open: b.open, high: b.high, low: b.low, close: b.close, vol: b.vol}; out.push(g); key = k; }
+        else { g.high = Math.max(g.high, b.high); g.low = Math.min(g.low, b.low); g.close = b.close; g.vol += b.vol; }
+      });
+      return out;
+    }
+    function fmtV(v) { return v >= 1e7 ? (v / 1e7).toFixed(2) + " Cr" : v >= 1e5 ? (v / 1e5).toFixed(2) + " L" : v >= 1e3 ? (v / 1e3).toFixed(2) + " K" : String(v); }
+    function fmtP(p) { return p.toLocaleString("en-IN", {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
+    function legend(i) {
+      if (i == null || i < 0) i = cur.length - 1;
+      var b = cur[i]; if (!b) return;
+      var prev = cur[i - 1], chg = prev ? b.close - prev.close : b.close - b.open, pc = (prev ? prev.close : b.open) || 1;
+      var col = b.close >= b.open ? UP : DN, cc = chg >= 0 ? UP : DN;
+      var span = function (k, v, c) { return '<span class="k">' + k + '</span><span class="v" style="color:' + c + '">' + v + "</span>"; };
+      $("lg").innerHTML = '<span class="s">' + raw + " \u00b7 " + b.time + "</span>" +
+        span("O", fmtP(b.open), col) + span("H", fmtP(b.high), col) + span("L", fmtP(b.low), col) + span("C", fmtP(b.close), col) +
+        '<span class="v" style="color:' + cc + ';margin-left:8px">' + (chg >= 0 ? "+" : "") + fmtP(chg) + " (" + (chg >= 0 ? "+" : "") + (chg / pc * 100).toFixed(2) + "%)</span>" +
+        '<span class="vol">Vol <span style="color:' + col + '">' + fmtV(b.vol) + "</span></span>";
+    }
+    function setTF(tf, keepView) {
+      cur = agg(tf);
+      cs.setData(cur.map(function (b) { return {time: b.time, open: b.open, high: b.high, low: b.low, close: b.close}; }));
+      vs.setData(cur.map(function (b) { return {time: b.time, value: b.vol, color: b.close >= b.open ? "rgba(38,166,154,.5)" : "rgba(239,83,80,.5)"}; }));
+      var n = {D: 126, W: 104, M: 60}[tf];
+      if (cur.length > n) chart.timeScale().setVisibleLogicalRange({from: cur.length - n, to: cur.length + 5});
+      else chart.timeScale().fitContent();
+      legend();
+    }
+    chart.subscribeCrosshairMove(function (p) {
+      if (!p.time) { legend(); return; }
+      for (var i = cur.length - 1; i >= 0; i--) if (cur[i].time === p.time) { legend(i); return; }
+    });
+    document.querySelectorAll("#bar [data-tf]").forEach(function (btn) {
+      btn.onclick = function () {
+        document.querySelectorAll("#bar [data-tf]").forEach(function (x) { x.classList.toggle("on", x === btn); });
+        setTF(btn.dataset.tf);
+      };
+    });
+    setTF("D");
+  }
 })();
 </script>
 </body>
