@@ -46,6 +46,7 @@ jobs:
           git add gann_data.json || true
           git add setups_data.json || true
           git add mswings_data.json || true
+          git add -A mswings_history || true
           git add -A gann_history || true
           git add listing_dates.csv || true
           git add fo_list.csv || true
