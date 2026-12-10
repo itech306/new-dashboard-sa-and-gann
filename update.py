@@ -29,6 +29,7 @@ import requests
 
 from sa_logic import enrich
 import gann
+import mswings
 import screeners
 import setups
 
@@ -38,6 +39,7 @@ HIST = os.path.join(HERE, "history.csv.gz")
 SECTORS = os.path.join(HERE, "sector_map.csv")      # tumhari sector/industry file (manual update)
 SCREENER_OUT = os.path.join(HERE, "screener_data.json")
 GANN_OUT = os.path.join(HERE, "gann_data.json")
+MSWINGS_OUT = os.path.join(HERE, "mswings_data.json")
 SETUPS_OUT = os.path.join(HERE, "setups_data.json")
 LISTING = os.path.join(HERE, "listing_dates.csv")   # NSE EQUITY_L.csv se: symbol,listing_date
 LISTING_URL = "https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv"
@@ -318,6 +320,14 @@ def main():
         import traceback
         traceback.print_exc()
         print(f"::warning::setups_data.json update nahi hua: {e}")
+
+    # Mswings (Sector & Group Movers menu): alag try, screeners / gann fail ho to bhi chale
+    try:
+        mswings.run(hist, SECTORS, MSWINGS_OUT, LISTING)
+    except Exception as e:  # noqa: BLE001
+        import traceback
+        traceback.print_exc()
+        print(f"::warning::mswings_data.json nahi bana: {e}")
 
     # screeners: har run me dobara (sector_map.csv badli ho to naya mapping bhi lag jaye)
     # Strong Sector / Gann me dikkat aaye to bhi market monitor (data.json) ka kaam na rukey

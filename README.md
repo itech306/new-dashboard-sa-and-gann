@@ -66,6 +66,16 @@ Naya IPO aaye to page ke neeche "Sector file me nahi mile" panel me dikhega. "CS
 - CT me Chartink ki range-contraction wali "aaj YA (aaj AUR kal)" shart math me sirf "aaj" hi hai, isliye page par ek hi switch hai.
 - Liquidity (teeno me): 20-din avg turnover > 20 cr YA aaj ka turnover > 10 cr.
 
+## Mswings (Sector & Group Movers menu)
+
+Mswing Homma (sakatas homma) ka Industry aur Subgroup ke hisaab se table. `mswings.py` roz `update.py` se chalta hai aur `mswings_data.json` banata hai (har stock ke daily / weekly Mswing, 1-3 hafte pehle ka weekly Mswing, 1 day aur 1 week change, IPO flag). Group ke % aur average columns `index.html` me bante hain, isliye "Criteria and thresholds" me 0 / 2.5 / 1 / 2.5 page par hi badal sakte ho.
+
+- `Mswing = (C - C[20 ago])*100/C[20 ago]/20 + (C - C[50 ago])*100/C[50 ago]/50`. Daily candles par Daily Mswing, weekly candles par Weekly Mswing (chalta hafta latest close par). "N weeks ago" = N weekly candle pehle ka Weekly Mswing.
+- Mswing average = group me Weekly Mswing ka average. Har % column = condition pass karne wale stocks x 100 / group ke saare stocks. 1 day / Week = group me 1 din / 1 hafte ke % change ka average.
+- **IPO group:** last 365 din me list hue saare stocks ek alag group "IPO" ban jaate hain, Healthcare / FMCG / Auto jaisa. Industry view me bhi aur Subgroup view me bhi (Industry filter me "IPO" milega). Row kholne par IPO stocks apne asli Industry / Subgroup ke saath dikhte hain. Ye stocks apne normal Industry aur Subgroup me bhi ginte hain, group ke naam ke saath "(3 IPO)" aata hai.
+- IPO ka weekly Mswing: `mswings.py` me `IPO_RELAX = True` (default) hone par 50-candle wala hissa listing-din ke close se nikalta hai, 20 weekly candle phir bhi chahiye (jinke nahi hue unka weekly "-"). `False` karne par Chartink jaisa strict: IPO ke weekly columns ek saal tak khaali. Purane stocks par is flag ka koi asar nahi.
+- Universe `sector_map.csv` ke stocks hain. **Liquidity filter** (page par ON/OFF checkbox, "Criteria and thresholds" me, default ON): stock tab rehta hai jab inme se koi 1 pass ho: (1) aaj ka Close x Volume > 10 crore, ya (2) 20-din ka average Close x Volume > 20 crore (Chartink cash filter jaisa). `mswings.py` har stock ka `liq` (1/0) flag save karta hai; thresholds `LIQ_DAY_CR` / `LIQ_AVG20_CR` me badlo. Purani `mswings_data.json` (bina `liq`) par checkbox disabled rehta hai. `MIN_PRICE` / `MIN_TURNOVER_CR` alag se optional hain.
+
 ## Gann Screener (gann.html)
 
 Pine script "price and time by sourav karhana" ke Module 1 (Price-to-Time) aur Module 2 (3-6-9 Time Cluster) ka screener. Data `gann_data.json` me hai, jo `update.py` roz banata hai.
@@ -228,3 +238,6 @@ Naya page **Sector & Group Movers > Sector Rotation** (`#sector-rotation`). Ye b
 - Row par click karo to us group ke recent stocks khulte hain (hover chart, expand viewer aur Copy tickers kaam karte hain). Date picker se purani date par bhi rotation dekh sakte ho.
 - Liquidity filter (Group Movers wala) yahan bhi lagta hai. `screener_data.json` sirf ~100 din ke hits rakhta hai, isliye 8 weeks tak hi dekha ja sakta hai.
 - Thresholds `index.html` me `srCalc()` ke andar hain (`MIN`, `DT`) aur Recent weeks ka size `SRR`.
+
+## v12: NSE charts (TradingView Lightweight Charts)
+Free TradingView embed NSE symbols support nahi karta (AAPL dikhata tha), isliye `chart.html` ab apne OHLCV se candle + volume chart banata hai (`lightweight-charts.js`, repo me hi rakha hai). `charts.py` roz `gann_history/h/SYMBOL.json` banati hai (screener hits + Gann / Gap Up / BB stocks, 400 din). Files: `chart.html`, `charts.py`, `lightweight-charts.js`, `update.py`. Update workflow ek baar run karo.

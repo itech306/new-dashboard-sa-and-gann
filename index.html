@@ -284,6 +284,25 @@ table.sr tr.sr-r.open td:first-child{box-shadow:inset 3px 0 0 var(--acc)}
 .sr-x td{white-space:normal!important;text-align:left!important;background:var(--bg2)!important;position:static!important}
 .sr-sl{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
 .sr-sl .sk{display:inline-flex;align-items:baseline;gap:5px;font-size:13px}.sr-sl .sk i{font-style:normal;font-size:11px;color:var(--mut)}
+table.ms td.hm.mh{background:color-mix(in srgb,var(--acc) calc(var(--h,0)*1%),transparent)}
+table.ms td.hm.md{background:color-mix(in srgb,var(--c) calc(var(--h,0)*1%),transparent)}
+table.ms td.hm.md.p{--c:var(--up);color:var(--up)}table.ms td.hm.md.m{--c:var(--dn);color:var(--dn)}
+table.ms th:first-child,table.ms td:first-child{min-width:175px;max-width:250px}
+table.ms tr.sr-r.ipo td:first-child{box-shadow:inset 3px 0 0 var(--acc)}
+table.ms th button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-transform:inherit;letter-spacing:inherit;white-space:nowrap}
+table.ms th .tf{font-family:var(--mono);font-size:9.5px;opacity:.7;margin-left:3px}
+table.ms td.n{color:var(--mut)}table.ms td.ig{text-align:left;color:var(--mut);white-space:normal;min-width:120px}
+table.ms td:first-child em,.msl em{font-style:normal;font-size:11px;color:var(--acc2);margin-left:6px}
+table.ms tr.sr-r td:first-child .msn{all:unset;cursor:pointer;font-weight:600;color:var(--fg)}
+table.ms tr.sr-r td:first-child .msn:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:4px}
+table.ms tr.sr-r .tw{display:inline-block;font-size:9px;color:var(--mut);margin-right:7px;transition:transform .15s}table.ms tr.sr-r.open .tw{transform:rotate(90deg)}
+table.ms tr.det>td{max-width:none;min-width:0;position:static;text-align:left;padding:0;background:var(--bg)}
+.msl{position:sticky;left:0;width:min(960px,calc(100vw - 90px));max-height:320px;overflow:auto;padding:12px 16px 14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(310px,100%),1fr));gap:2px 22px}
+.msl .row{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;padding:4px 0;border-bottom:1px dashed var(--line);font-size:13px;min-width:0}
+.msl .row .sw{flex:1;min-width:0}.msl .row .v{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:12px;white-space:nowrap}.msl .row .v small{color:var(--mut);font-size:10px;margin-right:3px}
+.mscr{font-size:13px;color:var(--mut)}.mscr summary{cursor:pointer;color:var(--fg);font-weight:600}.mscr .b{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.mscr code{font-family:var(--mono);font-size:12px;color:var(--fg);background:var(--bg2);padding:2px 6px;border-radius:6px;overflow-wrap:anywhere}
+.mscr .th{display:flex;flex-wrap:wrap;gap:8px 16px}.mscr .th label{display:flex;flex-direction:column;gap:3px}.mscr .th input{width:84px;font:inherit;font-family:var(--mono);font-size:13px;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--fg)}
 </style></head><body>
 <div class="aurora"></div>
 <div class="app">
@@ -401,6 +420,18 @@ table.sr tr.sr-r.open td:first-child{box-shadow:inset 3px 0 0 var(--acc)}
     <div class="vh"><div><h1>Sector Rotation</h1><p id="sr-d"></p></div><div class="tools"><div class="seg" id="sr-lv"></div><div class="seg" id="sr-wk"></div><div class="seg" id="sr-st"></div></div></div>
     <section class="panel" id="sr-sum"></section>
     <section class="panel"><div class="ph"><h2 id="sr-h"></h2></div><div class="tbl"><table class="sr"><thead id="sr-head"></thead><tbody id="sr-rows"></tbody></table></div><button class="more" id="sr-more" type="button" hidden></button><p class="note" id="sr-note"></p></section>
+  </div>
+  <div class="view" id="v-ms" hidden>
+    <div class="vh"><div><h1>Mswings</h1><p id="ms-d">Industry and Subgroup movers ranked by Mswing Homma: group average, share of stocks above the thresholds on daily and weekly Mswing, the same share 1, 2 and 3 weeks ago, and 1 day and 1 week change. IPO (listed in the last year) is its own group next to Healthcare, FMCG, Auto and the rest.</p></div><div class="tools"><div class="seg" id="ms-view"></div></div></div>
+    <section class="panel"><div class="ph"><h2 id="ms-h"></h2><div class="tools"><select id="ms-ind" aria-label="Industry" hidden></select><select id="ms-min" aria-label="Minimum stocks in group"><option value="1">All groups</option><option value="3">3+ stocks</option><option value="5">5+ stocks</option><option value="10">10+ stocks</option><option value="20">20+ stocks</option></select><input type="search" id="ms-q" placeholder="Search group"></div></div>
+    <details class="mscr"><summary>Criteria and thresholds</summary><div class="b">
+      <div><code>Mswing = (Close &minus; Close 20 candles ago) &times; 100 / Close 20 candles ago / 20 + (Close &minus; Close 50 candles ago) &times; 100 / Close 50 candles ago / 50</code></div>
+      <div><b>Daily</b> Mswing uses daily candles. <b>Weekly</b> Mswing uses weekly candles; the running week closes at the latest price. &ldquo;N weeks ago&rdquo; is the weekly Mswing N weekly candles back. <b>Mswing average</b> is the group average of Weekly Mswing. Each <b>%</b> column is stocks passing the condition &times; 100 / all stocks in the group. <b>1 day</b> and <b>Week</b> are the group average of the 1 day and 1 week % change.</div>
+      <div><b>Liquidity filter</b> (on/off). A stock stays if it passes <b>any 1</b>: (1) today&rsquo;s Close &times; Volume &gt; <span id="ms-l1">10</span> crore, or (2) 20 day average of Close &times; Volume &gt; <span id="ms-l2">20</span> crore. Switch it off to see every stock.</div>
+      <div class="th"><label title="Chartink cash filter: passes any 1 of the two"><span class="sub">Liquidity filter</span><input id="ms-liq" type="checkbox" checked></label><label><span class="sub">Daily &gt;</span><input id="ms-t1" type="number" step="0.5" value="0"></label><label><span class="sub">Daily &gt; (high)</span><input id="ms-t2" type="number" step="0.5" value="2.5"></label><label><span class="sub">Weekly &gt;</span><input id="ms-t3" type="number" step="0.5" value="1"></label><label><span class="sub">Weekly &gt; (high)</span><input id="ms-t4" type="number" step="0.5" value="2.5"></label></div>
+    </div></details>
+    <div class="tbl" style="max-height:74vh;overflow:auto"><table class="sr ms"><thead id="ms-head"></thead><tbody id="ms-rows"></tbody></table></div>
+    <div class="demo" id="ms-demo" hidden></div></section>
   </div>
   <div class="view" id="v-cc" hidden>
     <div class="vh"><div><h1>Circuit Changes</h1><p>Stocks whose price band (circuit limit) changed. A higher band means the limit was relaxed; a lower band means it was tightened.</p></div><div class="tools"><div class="seg" id="cc-win"></div><div class="seg" id="cc-dir"></div><div class="tgp"><span class="tl">F&amp;O</span><div class="seg" id="cc-fo"></div></div></div></div>
@@ -909,6 +940,54 @@ function fcNotes(){var msgs=[];if(D&&!D.demo){
   if(!(D.band&&Object.keys(D.band).length))msgs.push("2% / 5% circuit list is missing, so circuit badges and the circuit filter show nothing. Check the log for the price_band.csv line.");}
  ["v-scr","v-gann","v-gap","v-cc"].forEach(function(v){var h=$(v),n=h.querySelector(".fcn");if(!n){n=document.createElement("div");n.className="demo fcn";var vh=h.querySelector(".vh");vh.parentNode.insertBefore(n,vh.nextSibling)}
   n.hidden=!msgs.length;n.textContent=msgs.join(" ")})}
+/* Mswings: Industry / Subgroup movers by Mswing Homma. Data: mswings_data.json (mswings.py). Group % columns are computed here so the thresholds can be changed on the page. */
+var MSD=null,MSS="idle",msV="ind",msK="avg",msDr=-1,msO=null,msMin=3,msInd="",msQ="",msInit=false,msLiq=true,msT={d1:0,d2:2.5,w1:1,w2:2.5};
+function msLoad(){if(MSS!=="idle")return;MSS="loading";fetch("mswings_data.json",{cache:"no-store"}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){var rr=[];j.slice(1).forEach(function(a){var r={s:a[0],i:a[1],g:a[2],dm:a[3],w:[a[4],a[5],a[6],a[7]],d1:a[8],wk:a[9],ipo:a[10],liq:a[11]};rr.push(r);if(r.ipo)rr.push({s:r.s,i:"IPO",g:"IPO",oi:r.i,og:r.g,dm:r.dm,w:r.w,d1:r.d1,wk:r.wk,ipo:1,liq:r.liq,virt:1})});MSD={meta:j[0]||{},rows:rr};MSS="ok";if(cur==="mswings")msw()}).catch(function(){MSS="err";if(cur==="mswings")msw()})}
+function msCols(){var T=msT;return[{k:"avg",l:"Mswing average",t:"W",d:1,sc:2.5},{k:"pd0",l:"%Mswing>"+T.d1,t:"D"},{k:"pd1",l:"%Mswing>"+T.d2,t:"D"},{k:"pw0",l:"%Weekly Mswing>"+T.w1,t:"W"},{k:"pw1",l:"Mswing>"+T.w1+" a week ago",t:"W"},{k:"pw2",l:"Mswing>"+T.w1+" 2 weeks ago",t:"W"},{k:"pw3",l:"Mswing>"+T.w1+" 3 weeks ago",t:"W"},{k:"pw25",l:"%Weekly Mswing>"+T.w2,t:"W"},{k:"d1",l:"1 day",t:"D",d:1,sc:2.5},{k:"wk",l:"Week",t:"W",d:1,sc:6}]}
+function msF(x){if(x==null)return"–";var v=Math.round(x*100)/100;return String(Object.is(v,-0)?0:v)}
+function msGroups(){var m={},out=[],T=msT,ql=msQ.toLowerCase();
+ MSD.rows.forEach(function(r){if(msLiq&&r.liq===0)return;if(msV==="sub"&&msInd&&r.i!==msInd)return;var k=msV==="ind"?r.i:r.i+"||"+r.g,g=m[k];if(!g){g=m[k]={key:k,name:msV==="ind"?r.i:r.g,ind:r.i,st:[]};out.push(g)}g.st.push(r)});
+ return out.filter(function(g){var n=g.st.length;if(n<msMin)return false;if(ql&&(g.name+" "+(msV==="sub"?g.ind:"")).toLowerCase().indexOf(ql)<0)return false;
+  var pc=function(f,t){var c=0,v=0;g.st.forEach(function(r){var x=f(r);if(x!=null){v++;if(x>t)c++}});return v?c*100/n:null},av=function(f){var s=0,c=0;g.st.forEach(function(r){var v=f(r);if(v!=null){s+=v;c++}});return c?s/c:null};
+  g.n=n;g.ni=g.st.filter(function(r){return r.ipo&&!r.virt}).length;g.avg=av(function(r){return r.w[0]});
+  g.pd0=pc(function(r){return r.dm},T.d1);g.pd1=pc(function(r){return r.dm},T.d2);g.pw0=pc(function(r){return r.w[0]},T.w1);g.pw1=pc(function(r){return r.w[1]},T.w1);g.pw2=pc(function(r){return r.w[2]},T.w1);g.pw3=pc(function(r){return r.w[3]},T.w1);g.pw25=pc(function(r){return r.w[0]},T.w2);
+  g.d1=av(function(r){return r.d1});g.wk=av(function(r){return r.wk});return true})}
+function msw(){var ro=$("ms-rows"),hd=$("ms-head");
+ if(MSS==="idle"){msLoad()}
+ if(MSS!=="ok"){hd.textContent="";ro.textContent="";var tr=document.createElement("tr"),c=document.createElement("td");c.style.textAlign="left";c.textContent=MSS==="err"?"mswings_data.json was not found. Run “Daily EOD update” in GitHub Actions (mswings.py creates this file).":"Loading Mswings…";tr.appendChild(c);ro.appendChild(tr);$("ms-h").textContent="";$("ms-demo").hidden=true;return}
+ if(!msInit){msInit=true;var inds=[],seen={};MSD.rows.forEach(function(r){if(!seen[r.i]){seen[r.i]=1;inds.push(r.i)}});inds.sort();var si=$("ms-ind");si.innerHTML="";var o0=document.createElement("option");o0.value="";o0.textContent="All industries";si.appendChild(o0);inds.forEach(function(i){var o=document.createElement("option");o.value=i;o.textContent=i;si.appendChild(o)});$("ms-min").value=String(msMin)}
+ segBtns($("ms-view"),[["ind","Industry"],["sub","Subgroup"]],msV,function(v){msV=v;msO=null;msw()});
+ $("ms-ind").hidden=msV!=="sub";
+ var C=msCols(),G=msGroups(),nv=function(g){return g[msK]};
+ G.sort(function(a,b){if(msK==="name")return a.name.localeCompare(b.name)*msDr;var x=msK==="n"?a.n:a[msK],y=msK==="n"?b.n:b[msK];if(x==null&&y==null)return a.name.localeCompare(b.name);if(x==null)return 1;if(y==null)return -1;return(x-y)*msDr||a.name.localeCompare(b.name)});
+ hd.textContent="";var hr=document.createElement("tr");
+ function th(k,label,tf,cls){var h=document.createElement("th");if(cls)h.className=cls;h.setAttribute("aria-sort",k===msK?(msDr<0?"descending":"ascending"):"none");var b=document.createElement("button");b.type="button";b.dataset.k=k;b.textContent=label;if(tf){var t=document.createElement("span");t.className="tf";t.textContent=tf;b.appendChild(t)}var a=document.createElement("span");a.textContent=k===msK?(msDr<0?" ▼":" ▲"):"";b.appendChild(a);h.appendChild(b);hr.appendChild(h)}
+ th("name",msV==="ind"?"Industry":"Subgroup");if(msV==="sub"){var hi=document.createElement("th");hi.textContent="Industry";hr.appendChild(hi)}
+ th("n","Stocks");C.forEach(function(c){th(c.k,c.l,c.t)});hd.appendChild(hr);
+ ro.textContent="";var span=C.length+2+(msV==="sub"?1:0);
+ G.forEach(function(g){var tr=document.createElement("tr"),o=g.key===msO;tr.className="sr-r"+(o?" open":"")+(g.ind==="IPO"?" ipo":"");tr.dataset.k=g.key;
+  var c0=document.createElement("td"),b=document.createElement("button");b.type="button";b.className="msn";b.setAttribute("aria-expanded",o);b.innerHTML='<span class="tw">▶</span>';b.appendChild(document.createTextNode(g.name));c0.appendChild(b);if(g.ni&&g.ind!=="IPO"){var e=document.createElement("em");e.textContent="("+g.ni+" IPO)";c0.appendChild(e)}tr.appendChild(c0);
+  if(msV==="sub"){var ci=document.createElement("td");ci.className="ig";ci.textContent=g.ind;tr.appendChild(ci)}
+  var cn=document.createElement("td");cn.className="hm n";cn.textContent=g.n;tr.appendChild(cn);
+  C.forEach(function(c){var v=g[c.k],t=document.createElement("td");t.textContent=msF(v);if(c.d){t.className="hm md "+((v||0)>=0?"p":"m");t.style.setProperty("--h",(v==null?0:Math.min(Math.abs(v)/c.sc,1)*38).toFixed(1))}else{t.className="hm mh";t.style.setProperty("--h",Math.min(v*0.5,50).toFixed(1))}tr.appendChild(t)});
+  ro.appendChild(tr);
+  if(o){var dr=document.createElement("tr"),dc=document.createElement("td");dr.className="det";dc.colSpan=span;var L=document.createElement("div");L.className="msl";
+   g.st.slice().sort(function(a,b){var x=a.w[0],y=b.w[0];if(x==null&&y==null)return a.s<b.s?-1:1;if(x==null)return 1;if(y==null)return -1;return y-x}).forEach(function(r){var w=document.createElement("div");w.className="row";var s=tv(r.s);if(g.ind==="IPO"){var og=document.createElement("span");og.className="sub";og.style.marginLeft="8px";og.textContent=r.oi+" / "+r.og;s.appendChild(og)}else if(r.ipo){var bg=document.createElement("span");bg.className="badge ipo";bg.textContent="IPO";s.appendChild(bg)}w.appendChild(s);
+    [["D",r.dm],["W",r.w[0]],["1d",r.d1],["wk",r.wk]].forEach(function(p){var v=document.createElement("span");v.className="v "+(p[1]==null?"":p[1]>=0?"pos":"neg");v.innerHTML="<small>"+p[0]+"</small>";v.appendChild(document.createTextNode(msF(p[1])));w.appendChild(v)});L.appendChild(w)});
+   dc.appendChild(L);dr.appendChild(dc);ro.appendChild(dr)}});
+ if(!G.length){var er=document.createElement("tr"),ec=document.createElement("td");ec.colSpan=span;ec.style.textAlign="left";ec.textContent="No groups match this filter.";er.appendChild(ec);ro.appendChild(er)}
+ var us={};G.forEach(function(g){g.st.forEach(function(r){us[r.s]=1})});$("ms-h").textContent=G.length+(msV==="ind"?" industries":" subgroups")+" · "+Object.keys(us).length+" stocks";
+ var dm=$("ms-demo"),mt=MSD.meta;if(mt.liq_day_cr){$("ms-l1").textContent=mt.liq_day_cr;$("ms-l2").textContent=mt.liq_avg20_cr}var nLq=MSD.rows.filter(function(r){return r.liq!=null&&!r.virt}).length;$("ms-liq").disabled=!nLq;var nIpo=MSD.rows.filter(function(r){return r.ipo&&!r.virt}).length,bits=[];
+ if(mt.demo)bits.push("Demo: these prices are simulated. Your real mswings_data.json will be used automatically once it is available.");
+ if(nIpo)bits.push("IPO group = the "+nIpo+" stocks listed in the last "+(mt.ipo_days||365)+" days. They also count in their own Industry and Subgroup. "+(mt.ipo_relax?"For IPOs the 50 candle part of Mswing starts from the listing close, and IPOs with fewer than 20 candles show \u2013 there.":"Weekly Mswing needs 50 weekly candles, so IPOs younger than about a year show \u2013 in the weekly columns, are left out of the averages and count as not passing in the % columns. Set IPO_RELAX = True in mswings.py to start the 50 candle part from the listing close."));
+ dm.hidden=!bits.length;dm.textContent=bits.join(" ")}
+$("ms-head").addEventListener("click",function(e){var b=e.target.closest("button[data-k]");if(!b)return;var k=b.dataset.k;if(k===msK)msDr=-msDr;else{msK=k;msDr=k==="name"?1:-1}msw()});
+$("ms-rows").addEventListener("click",function(e){var tr=e.target.closest("tr.sr-r");if(!tr||e.target.closest("a,.chi,.cp"))return;var k=tr.dataset.k;msO=msO===k?null:k;msw();var f=Array.prototype.filter.call($("ms-rows").querySelectorAll("tr.sr-r"),function(x){return x.dataset.k===k})[0];if(f){var bb=f.querySelector(".msn");if(bb)bb.focus()}});
+$("ms-liq").addEventListener("change",function(e){msLiq=e.target.checked;msO=null;msw()});
+$("ms-q").addEventListener("input",function(e){msQ=e.target.value.trim();msO=null;msw()});
+$("ms-min").addEventListener("change",function(e){msMin=+e.target.value;msO=null;msw()});
+$("ms-ind").addEventListener("change",function(e){msInd=e.target.value;msO=null;msw()});
+[["ms-t1","d1"],["ms-t2","d2"],["ms-t3","w1"],["ms-t4","w2"]].forEach(function(p){$(p[0]).addEventListener("input",function(e){var v=parseFloat(e.target.value);if(!isNaN(v)){msT[p[1]]=v;msw()}})});
 /* Tools: Sector Mapping helper (unmapped / IPO stocks -> text to paste into Claude) */
 var tlW="w",tlS="a",tlI="0";
 function tlGroups(){var g=D&&D.groups;if(!g){g={};Object.keys((D&&D.sectors)||{}).forEach(function(k){var x=D.sectors[k];if(x&&x[0]&&x[1]){(g[x[0]]=g[x[0]]||{})[x[1]]=1}});Object.keys(g).forEach(function(k){g[k]=Object.keys(g[k]).sort()})}return g}
@@ -1165,16 +1244,16 @@ function build(){var L=$("links");L.textContent="";
  function item(host,id,ic,n,k,badge){var a=document.createElement("a");a.className="item mi";a.href="#"+id;a.dataset.id=id;a.style.setProperty("--k",k);a.innerHTML='<span class="ic"></span><span class="t"></span><span class="b"></span>';a.children[0].textContent=ic;a.children[1].textContent=n;a.children[2].textContent=badge;host.appendChild(a)}
  var m=document.createElement("a");m.className="nl";m.href="#monitor";m.dataset.g="monitor";m.textContent="Market Monitor";L.appendChild(m);
  function dd(label,g){var d=document.createElement("div");d.className="dd";var b=document.createElement("button");b.className="nl";b.dataset.g=g;b.setAttribute("aria-haspopup","true");b.setAttribute("aria-expanded","false");b.appendChild(document.createTextNode(label+" "));var c=document.createElement("span");c.className="car";c.textContent="▾";b.appendChild(c);var mn=document.createElement("div");mn.className="menu";d.appendChild(b);d.appendChild(mn);L.appendChild(d);return mn}
- var s=dd("Sector & Group Movers","scr");item(s,"sector-rotation","ROT","Sector Rotation","#f0b429",srBadge());SC.forEach(function(x){if(NOGRP[x.id])return;item(s,x.id.replace("_","-"),x.ic,x.n,x.k,inWin(x.id,x.def==="d"?"d":"w").length)});
+ var s=dd("Sector & Group Movers","scr");item(s,"sector-rotation","ROT","Sector Rotation","#f0b429",srBadge());item(s,"mswings","MS","Mswings","#34d3bb","");SC.forEach(function(x){if(NOGRP[x.id])return;item(s,x.id.replace("_","-"),x.ic,x.n,x.k,inWin(x.id,x.def==="d"?"d":"w").length)});
  if(!G&&!GR)G=gsample();var g=dd("Screener","gann");
  item(g,"gann-both","P·T+369","369 + Price-to-Time","#4ad6a7",gcB());item(g,"gann-gap","GAP","Gap Up","#f0b429",gpRows("").length);item(g,"mb","MB","MB","#ff6fae",inWin("mb","d").length);item(g,"pb","PB","PB","#4ad6a7",inWin("pb","d").length);item(g,"rb","RB","RB (Repeat Burst)","#ff8a5c",inWin("rb","d").map(rbF).filter(Boolean).length);item(g,"dep","DE","Delayed EP","#f472b6",inWin("dep","d").length);item(g,"rev","RV","Reversal","#a3e635",inWin("rev","d").length);
  var t=dd("Tools","tools");item(t,"tools-sector","MAP","Sector Mapping","#8f9bff",tlRows().length);item(t,"tools-setups","SET","Setups to Focus","#f0b429",stTodayCount());item(t,"circuit-changes","%","Circuit Changes","#ff8a5c",ccRows().length)}
 function route(){var id=location.hash.slice(1)||"home";cur=id;document.body.classList.remove("open");
  Array.prototype.forEach.call(document.querySelectorAll(".item"),function(a){a.classList.toggle("on",a.dataset.id===id)});var grp=id==="home"?"":id==="monitor"?"monitor":(id==="tools-sector"||id==="tools-setups"||id==="circuit-changes")?"tools":((id.indexOf("gann")===0||NOGRP[id])?"gann":"scr");Array.prototype.forEach.call(document.querySelectorAll("[data-g]"),function(a){a.classList.toggle("on",a.dataset.g===grp)});
  var sid=id.replace("-","_"),isS=!!SCI[sid],isG=id==="gann-both";
- $("v-home").hidden=id!=="home";$("v-monitor").hidden=id!=="monitor";$("v-scr").hidden=!isS;$("v-gann").hidden=!isG;$("v-gap").hidden=id!=="gann-gap";$("v-cc").hidden=id!=="circuit-changes";$("v-sr").hidden=id!=="sector-rotation";$("v-tools").hidden=id!=="tools-sector";$("v-setups").hidden=id!=="tools-setups";fcNotes();$("dpbar").hidden=!(isS||isG||id==="gann-gap"||id==="circuit-changes"||id==="tools-sector"||id==="sector-rotation");$("dlg").hidden=!(isS||isG||id==="gann-gap");var dl=dlist();$("dp-i").value=ASOF;$("dp-i").min=dl[0]||"";$("dp-i").max=LATEST;$("dp-note").textContent=ASOF!==LATEST?(D&&D.demo?"Demo data: every date shows different sample stocks.":"Past date. Gann and Gap Up come from that day’s saved snapshot; Max Return = best price since then vs that day’s close."):"Latest data.";
+ $("v-home").hidden=id!=="home";$("v-monitor").hidden=id!=="monitor";$("v-scr").hidden=!isS;$("v-gann").hidden=!isG;$("v-gap").hidden=id!=="gann-gap";$("v-cc").hidden=id!=="circuit-changes";$("v-sr").hidden=id!=="sector-rotation";$("v-ms").hidden=id!=="mswings";$("v-tools").hidden=id!=="tools-sector";$("v-setups").hidden=id!=="tools-setups";fcNotes();$("dpbar").hidden=!(isS||isG||id==="gann-gap"||id==="circuit-changes"||id==="tools-sector"||id==="sector-rotation");$("dlg").hidden=!(isS||isG||id==="gann-gap");var dl=dlist();$("dp-i").value=ASOF;$("dp-i").min=dl[0]||"";$("dp-i").max=LATEST;$("dp-note").textContent=ASOF!==LATEST?(D&&D.demo?"Demo data: every date shows different sample stocks.":"Past date. Gann and Gap Up come from that day’s saved snapshot; Max Return = best price since then vs that day’s close."):"Latest data.";
  if(isS){if(!SCI[sid]||!D)return;if(SCI[sid].def==="d"||BRS[sid])per="d";else if(per==="d")per="w";q="";$("sc-q").value="";ind="";sg="";shown=40;scr(sid)}
- if(isG)gann("both");if(id==="gann-gap")gapup();if(id==="circuit-changes")circ();if(id==="sector-rotation")sr();if(id==="tools-sector")tools();if(id==="tools-setups")setupsPage();window.scrollTo(0,0)}
+ if(isG)gann("both");if(id==="gann-gap")gapup();if(id==="circuit-changes")circ();if(id==="sector-rotation")sr();if(id==="mswings")msw();if(id==="tools-sector")tools();if(id==="tools-setups")setupsPage();window.scrollTo(0,0)}
 function boot(){applyTG();LATEST=D.updated;if(!ASOF||ASOF>LATEST)ASOF=LATEST;build();route();loadSetups()}
 $("sc-q").addEventListener("input",function(e){q=e.target.value;shown=40;scr(cur.replace("-","_"))});
 $("sc-head").addEventListener("click",function(e){var th=e.target.closest("th");if(!th)return;var k=th.dataset.k;if(k===sk)sd=-sd;else{sk=k;sd=(k==="p"||k==="c"||k==="t"||k==="mx")?-1:1}shown=40;scr(cur.replace("-","_"))});
