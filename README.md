@@ -66,17 +66,6 @@ Naya IPO aaye to page ke neeche "Sector file me nahi mile" panel me dikhega. "CS
 - CT me Chartink ki range-contraction wali "aaj YA (aaj AUR kal)" shart math me sirf "aaj" hi hai, isliye page par ek hi switch hai.
 - Liquidity (teeno me): 20-din avg turnover > 20 cr YA aaj ka turnover > 10 cr.
 
-### Gap Up Not Filled (`gnf`)
-
-- **Screener** dropdown me Delayed EP ke baad. Daily, koi cool-off nahi. Logic `screeners.py` ke `open_gaps()` me.
-- Stock tab dikhta hai jab kisi bhi din (poori ~3 saal ki history me) Open > pichla close x (1 + gap%) hua **aur** us gap din se aaj tak kisi bhi din ka Low us gap din ke pichle close ko touch nahi kiya. Gap din par hi Low level tak aa gaya to wo gap maana hi nahi jata.
-- **Gap age** buttons (5D / 10D / 20D / 60D / All): gap kitne trading din purana ho sakta hai. Har button me count likha hai. **Minimum gap** buttons (2 / 3 / 5 / 8%). Dono browser me yaad rehte hain (`sm-gnf`).
-- Conditions panel me 2 conditions: Open gap up (always on) aur Liquidity (20-din avg turnover > 20 cr YA aaj ka turnover > 10 cr, switch).
-- Stock ke naam ke saath orange badge `GAP TODAY` / `GAP 5D AGO` (hover par gap ki date). **Gap** column = gap %.
-- Ek stock me kai khule gaps ho sakte hain: row me sabse recent khula gap jaata hai. Isliye "Minimum gap 5%+" us stock ko tab hi dikhata hai jab sabse recent khula gap 5%+ ka ho (purana bada gap, naye chhote gap ke peeche chhup sakta hai).
-- JSON row: `[date, "gnf", symbol, gap %, close, 50d turnover, mask, gap age (trading days), gap date, 20d turnover, today turnover]`.
-- `GNF_MIN_GAP_PCT = 2` (`screeners.py` ke upar): isse chhote gaps JSON me nahi jaate. Gap "filled" ki definition: Low <= gap din ka pichla close.
-
 ## Mswings (Sector & Group Movers menu)
 
 Mswing Homma (sakatas homma) ka Industry aur Subgroup ke hisaab se table. `mswings.py` roz `update.py` se chalta hai aur `mswings_data.json` banata hai (har stock ke daily / weekly Mswing, 1-3 hafte pehle ka weekly Mswing, 1 day aur 1 week change, IPO flag). Group ke % aur average columns `index.html` me bante hain, isliye "Criteria and thresholds" me 0 / 2.5 / 1 / 2.5 page par hi badal sakte ho.
