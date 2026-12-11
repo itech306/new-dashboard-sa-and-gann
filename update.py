@@ -29,6 +29,7 @@ import requests
 
 from sa_logic import enrich
 import gann
+import caps
 import mswings
 import screeners
 import setups
@@ -41,6 +42,8 @@ SCREENER_OUT = os.path.join(HERE, "screener_data.json")
 GANN_OUT = os.path.join(HERE, "gann_data.json")
 MSWINGS_OUT = os.path.join(HERE, "mswings_data.json")
 SETUPS_OUT = os.path.join(HERE, "setups_data.json")
+CAP_MAP = os.path.join(HERE, "cap_map.csv")         # Symbol,Cap (L/M/S): Nifty 100 / Midcap 150 / Smallcap 250 (NSE se mahine me ek baar refresh)
+CAP_OUT = os.path.join(HERE, "cap_data.json")
 LISTING = os.path.join(HERE, "listing_dates.csv")   # NSE EQUITY_L.csv se: symbol,listing_date
 LISTING_URL = "https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv"
 FO_CSV = os.path.join(HERE, "fo_list.csv")          # NSE F&O underlyings: symbol
@@ -286,6 +289,10 @@ def main():
     session.get("https://www.nseindia.com/", headers=HEADERS, timeout=30)  # cookies
     refresh_listing(session)
     refresh_fo_band(session)
+    try:
+        caps.refresh(session, CAP_MAP)
+    except Exception as e:  # noqa: BLE001
+        print(f"::warning::cap_map.csv refresh nahi hua: {e}")
     new_frames, fetched = [], []
     d = start
     while d <= today:
@@ -321,9 +328,17 @@ def main():
         traceback.print_exc()
         print(f"::warning::setups_data.json update nahi hua: {e}")
 
+    # Cap Performance (Large / Mid / Small): alag try
+    try:
+        caps.run(hist, CAP_MAP, CAP_OUT)
+    except Exception as e:  # noqa: BLE001
+        import traceback
+        traceback.print_exc()
+        print(f"::warning::cap_data.json nahi bana: {e}")
+
     # Mswings (Sector & Group Movers menu): alag try, screeners / gann fail ho to bhi chale
     try:
-        mswings.run(hist, SECTORS, MSWINGS_OUT, LISTING)
+        mswings.run(hist, SECTORS, MSWINGS_OUT, LISTING, CAP_MAP)
     except Exception as e:  # noqa: BLE001
         import traceback
         traceback.print_exc()

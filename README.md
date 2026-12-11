@@ -242,3 +242,19 @@ Naya page **Sector & Group Movers > Sector Rotation** (`#sector-rotation`). Ye b
 
 ## v12: NSE charts (TradingView Lightweight Charts)
 Free TradingView embed NSE symbols support nahi karta (AAPL dikhata tha), isliye `chart.html` ab apne OHLCV se candle + volume chart banata hai (`lightweight-charts.js`, repo me hi rakha hai). `charts.py` roz `gann_history/h/SYMBOL.json` banati hai (screener hits + Gann / Gap Up / BB stocks, 400 din). Files: `chart.html`, `charts.py`, `lightweight-charts.js`, `update.py`. Update workflow ek baar run karo.
+
+
+## Cap Performance (Tools menu): Large / Mid / Small me kaun chal raha hai
+
+- Page: **Tools > Cap Performance**. Data `cap_data.json` me hai, jo `caps.py` roz `update.py` se banata hai.
+- Buckets: **Large** = Nifty 100, **Mid** = Nifty Midcap 150, **Small** = Nifty Smallcap 250, **Mid + Small** = MidSmallcap 400, **Other** = baaki liquid stocks.
+- `cap_map.csv` (`Symbol,Cap` with L / M / S) NSE ki index lists se `caps.py` khud banata hai (25 din se purani ho to dobara). NSE index list March / September me badalti hai. Download na chale to `cap_map.csv` haath se repo me daal do, workflow us file par bhi chalta hai.
+- Page par: kaun lead kar raha hai (1 / 5 / 20 din), group-wise median return, % stocks 20 / 50 EMA ke upar, 4%+ up / down ginti, trend chart (return, % > 20 EMA, % > 50 EMA) aur har cap ke top 20-din stocks.
+- Numbers median stock ke hain (liquid stocks: 10-din avg turnover 10 cr se upar, price 10 se upar), index level nahi.
+- Constants `caps.py` ke upar: `N_DAYS`, `LIQ_CR`, `MIN_PRICE`, `TOP_N`, `REFRESH_DAYS`.
+
+### Mswings me Cap view
+
+- Mswings ke **Industry / Subgroup / Cap** toggle me teesra option **Cap** hai. Groups: Large cap, Mid cap, Small cap, **Mid + Small cap** (MidSmallcap 400) aur Other.
+- Cap `cap_map.csv` se aata hai (upar Cap Performance wala section). `mswings.py` har stock ke record me aakhri field `cap` (L / M / S / O) likhta hai; purane date snapshots me cap latest file se judta hai.
+- IPO stocks Cap view me apne cap group me hi ginte hain (alag IPO group nahi), IPO badge ke saath.

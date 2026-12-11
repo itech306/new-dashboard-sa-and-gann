@@ -1,7 +1,7 @@
 """Mswings: Mswing Homma (sakatas homma) har stock ke liye, group-level table index.html banata hai.
 
 Input : history (date, symbol, close, prev_close, turnover ...) update.py se, sector_map.csv, listing_dates.csv
-Output: mswings_data.json  ->  [ {meta}, [sym, industry, subgroup, dm, w0, w1, w2, w3, d1, wk, ipo, liq, td, v20], ... ]  (ek line = ek record)
+Output: mswings_data.json  ->  [ {meta}, [sym, industry, subgroup, dm, w0, w1, w2, w3, d1, wk, ipo, liq, td, v20, cap], ... ]  (ek line = ek record)
         mswings_history/YYYY-MM-DD.json -> [ [sym, dm, w0, w1, w2, w3, d1, wk, ipo, liq, td, v20], ... ]  (pichle MS_SNAP_DAYS din,
         page ka date picker inhe kholta hai; industry / subgroup latest file se judte hain)
         mswings_history/index.json -> {"dates": [...]}
@@ -24,6 +24,7 @@ import os
 import numpy as np
 import pandas as pd
 
+import caps
 import screeners
 
 IPO_DAYS = 365
@@ -70,7 +71,7 @@ def _write(path: str, objs) -> None:
         f.write("[\n" + ",\n".join(json.dumps(x, separators=(",", ":")) for x in objs) + "\n]\n")
 
 
-def run(hist: pd.DataFrame, sector_csv: str, out_path: str, listing_csv: str = None):
+def run(hist: pd.DataFrame, sector_csv: str, out_path: str, listing_csv: str = None, cap_csv: str = None):
     hist = hist.sort_values(["date", "symbol"])
     P = {c: hist.pivot(index="date", columns="symbol", values=c).sort_index()
          for c in ("close", "prev_close", "turnover", "volume")}
@@ -98,6 +99,7 @@ def run(hist: pd.DataFrame, sector_csv: str, out_path: str, listing_csv: str = N
 
     sectors = screeners.load_sectors(sector_csv)
     listing = screeners.load_listing(listing_csv)
+    capmap = caps.load_caps(cap_csv) if cap_csv else {}        # L / M / S (Nifty 100 / Midcap 150 / Smallcap 250); baaki = O
     first_seen = hist.groupby("symbol")["date"].min()
     early = (dt.date.fromisoformat(dates[0]) + dt.timedelta(days=10)).isoformat()
 
@@ -127,7 +129,7 @@ def run(hist: pd.DataFrame, sector_csv: str, out_path: str, listing_csv: str = N
             td, v20 = td_all.at[day, s], v20_all.at[day, s]
             liq = int(bool((td > LIQ_DAY_CR) or (v20 > LIQ_AVG20_CR)))
             out.append([s, ind, sub, _num(dm.at[day, s]), *[_num(x) for x in wv],
-                        _num(d1.at[day, s]), _num(wk[s].iloc[-1]), ipo, liq, _num(td, 1), _num(v20, 1)])
+                        _num(d1.at[day, s]), _num(wk[s].iloc[-1]), ipo, liq, _num(td, 1), _num(v20, 1), capmap.get(s.upper(), "O")])
         out.sort(key=lambda r: (r[1], r[2], r[0]))
         return out
 
@@ -140,7 +142,7 @@ def run(hist: pd.DataFrame, sector_csv: str, out_path: str, listing_csv: str = N
         r = snapshot(dates.index(d))
         if d == latest:
             rows = r
-        _write(os.path.join(sdir, d + ".json"), [x[:1] + x[3:] for x in r])      # industry / subgroup latest file se judte hain
+        _write(os.path.join(sdir, d + ".json"), [x[:1] + x[3:14] for x in r])      # industry / subgroup latest file se judte hain
     keep = {d + ".json" for d in snap_dates} | {"index.json"}
     for fn in os.listdir(sdir):                                                  # purane snapshots hatao
         if fn not in keep:
