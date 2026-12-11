@@ -10,6 +10,7 @@ Screeners (conditions copied from the Chartink queries):
   pb      PB                       no cool-off; Chartink query (EMA50 trend + range contraction + liquidity)
   rb      RB (Repeat Burst)        no cool-off; pichle 2 saal me 6 din me 25%+ (20-50% page par chun sakte ho) ki rally kam se kam 3 baar, liquidity 20 cr+ (10 / 20 / 50 cr)
   dep     Delayed EP               no cool-off; gap up 3%+, volume 3x, liquidity (condition toggles ke saath)
+  gnf     Gap Up Not Filled        no cool-off; kisi bhi din ka gap up (2%+) jo abhi tak fill nahi hua; page par Gap age / Minimum gap filter
   rev     Reversal                 no cool-off; daily RSI<55 + weekly/monthly RSI>60 + Close<=5000 (condition toggles ke saath)
   m14     50% in 14 days           cool-off 14 trading days
   m2      50% in 2 months (40d)    cool-off 40 trading days
@@ -38,6 +39,10 @@ KEEP_DAYS = 100         # screener_data.json me itne calendar days ke hits rakht
 TOGGLE_MAX_MISS = 1     # Delayed EP / Reversal: itne condition-groups fail hone par bhi row json me jaati hai
                         # (page par itne hi groups OFF karne par poora result milta hai; 2 karoge to json bhari hogi)
 
+# GNF (Gap Up Not Filled): kisi bhi din (poori history me) GNF_MIN_GAP_PCT%+ gap up hua aur gap abhi tak fill nahi hua.
+# Gap kitna purana ho aur kitna bada ho, ye page ke "Gap age" / "Minimum gap" filter chunte hain (koi limit yahan nahi).
+GNF_MIN_GAP_PCT = 2     # isse chhote gaps json me nahi jaate (page par 2 / 3 / 5 / 8% chun sakte ho)
+
 # RB (Repeat Burst): jin stocks ne pichle 2 saal me baar-baar 6 din me 25%+ ki rally di
 RB_MIN_RETURN = 25      # default filter: 6 trading din me kam se kam 25% (close / close 6 din pehle - 1)
 RB_THRESHOLDS = (20, 25, 30, 40, 50)   # page par chunne ke options (%); har ek ke liye alag ginti json me jaati hai
@@ -54,6 +59,7 @@ SCREENERS = [
     {"id": "pb",    "name": "PB",             "short": "PB",            "cooloff": 0,  "unit": "day",  "kind": "daily"},
     {"id": "rb",    "name": "RB (Repeat Burst)", "short": "RB",          "cooloff": 0,  "unit": "day",  "kind": "daily"},
     {"id": "dep",   "name": "Delayed EP",      "short": "Delayed EP",    "cooloff": 0,  "unit": "day",  "kind": "daily"},
+    {"id": "gnf",   "name": "Gap Up Not Filled", "short": "Gap Not Filled", "cooloff": 0,  "unit": "day",  "kind": "daily"},
     {"id": "rev",   "name": "Reversal",        "short": "Reversal",      "cooloff": 0,  "unit": "day",  "kind": "daily"},
     {"id": "w5_20", "name": "20% in 5 Days",    "short": "20% in 5 Days", "cooloff": 5,  "unit": "day",  "kind": "cool"},
     {"id": "w5_13", "name": "13% in 5 Days",    "short": "13% in 5 Days", "cooloff": 5,  "unit": "day",  "kind": "cool"},
@@ -201,6 +207,31 @@ def period_rsi(close: pd.DataFrame, rule: str) -> pd.DataFrame:
     return pd.DataFrame(r.reindex(per).values, index=close.index, columns=close.columns)
 
 
+def open_gaps(aO, aL, aC, min_pct):
+    """Har stock-din ke liye sabse recent *khula* (unfilled) gap up.
+    Gap up din t: Open[t] >= Close[t-1] * (1 + min_pct%).  Gap level = Close[t-1].
+    Filled = gap din (ya uske baad) ka koi bhi Low <= gap level.  Gap din par hi Low level tak aaya to gap hota hi nahi.
+    Returns (gap_pct, age_in_trading_days) DataFrames; NaN = us din koi khula gap nahi. Ek stock me kai khule gaps ho sakte
+    hain, naya gap purane ko overwrite karta hai (sabse recent dikhta hai)."""
+    O, L, C = aO.values, aL.values, aC.values
+    T, N = O.shape
+    pct = np.full((T, N), np.nan)
+    age = np.full((T, N), np.nan)
+    with np.errstate(invalid="ignore"):
+        for j in range(N):
+            o, l, c = O[:, j], L[:, j], C[:, j]
+            pc = np.r_[np.nan, c[:-1]]
+            for t in np.nonzero(o >= pc * (1 + min_pct / 100))[0]:
+                lvl = pc[t]
+                hit = np.nonzero(l[t:] <= lvl)[0]
+                end = t + hit[0] if hit.size else T          # pehla fill din (exclusive)
+                if end > t:
+                    pct[t:end, j] = (o[t] / lvl - 1) * 100
+                    age[t:end, j] = np.arange(end - t)
+    return (pd.DataFrame(pct, index=aO.index, columns=aO.columns),
+            pd.DataFrame(age, index=aO.index, columns=aO.columns))
+
+
 def compute_hits(hist: pd.DataFrame, fo_set=None):
     """Return {screener_id: (shown_bool_df, pct_df)} plus the list of dates."""
     hist = hist.sort_values(["date", "symbol"])
@@ -222,9 +253,9 @@ def compute_hits(hist: pd.DataFrame, fo_set=None):
     res = {}
     masks = {}
 
-    def toggle_screener(sid, groups):
+    def toggle_screener(sid, groups, move=None):
         cand, m = build_toggle(groups)
-        res[sid] = (cooloff(cand, 0), pct)
+        res[sid] = (cooloff(cand, 0), pct if move is None else move)
         masks[sid] = m
 
     # 1) 4% gain, daily, no cool-off. 4.99-5.01% moves (5% circuit stocks) are excluded.
@@ -329,6 +360,14 @@ def compute_hits(hist: pd.DataFrame, fo_set=None):
         ("and", [vol > vol.rolling(10, min_periods=10).mean() * 3]),           # Volume > SMA(Volume,10) * 3
         ("or",  [liq_avg, liq_day]),
     ])
+    # Gap Up Not Filled: poori history me khule (unfilled) gaps, open_gaps() dekho. Page "Gap age" aur "Minimum gap" se filter karta hai.
+    #   Row me extra fields: gap ko kitne trading din hue, gap ki date.  Move column = gap %.
+    gnf_pct, gnf_age = open_gaps(aO, aL, aC, GNF_MIN_GAP_PCT)
+    toggle_screener("gnf", [
+        ("and", [gnf_pct.notna()], "lock"),                                    # khula gap up (defining condition)
+        ("or",  [liq_avg, liq_day]),
+    ], move=gnf_pct)
+
     # Reversal: groups = [RSI d<55] AND [RSI w>60] AND [RSI m>60] AND [Close<=5000] AND [liquidity]
     toggle_screener("rev", [
         ("and", [rsi_d < 55]),
@@ -375,7 +414,7 @@ def compute_hits(hist: pd.DataFrame, fo_set=None):
         res[sid] = (shown, p)
     # extra columns for the page filters: raw close and 50-day avg turnover (crore), same basis as Gap Up
     extra = {"close": close, "t50cr": turn.rolling(50, min_periods=20).mean() / 1e7, "rb": rb_info, "masks": masks,
-             "t20cr": t20 / 1e7, "tdcr": cv / 1e7}
+             "t20cr": t20 / 1e7, "tdcr": cv / 1e7, "gnf_age": gnf_age}
     return res, dates, extra
 
 
@@ -392,6 +431,7 @@ def run(hist: pd.DataFrame, sector_csv: str, out_path: str, listing_csv: str = N
     early = (dt.date.fromisoformat(hist_start) + dt.timedelta(days=10)).isoformat()
     latest = dates[-1]
     cutoff = (dt.date.fromisoformat(latest) - dt.timedelta(days=KEEP_DAYS)).isoformat()
+    dix = {d: i for i, d in enumerate(dates)}
     hits, used = [], set()
     for sid, (shown, pct) in res.items():
         sub = shown.loc[shown.index >= cutoff]
@@ -416,6 +456,10 @@ def run(hist: pd.DataFrame, sector_csv: str, out_path: str, listing_csv: str = N
                 row += [cn, ld, lr, round(float(rbi["L"].at[day, sym]), 1)]
             elif sid in extra["masks"]:
                 row.append(int(extra["masks"][sid].at[day, sym]))   # condition pass/fail bitmask (page toggles ke liye)
+                if sid == "gnf":                                    # + gap ko kitne trading din hue (0 = aaj ka gap)
+                    ag = extra["gnf_age"].at[day, sym]
+                    row += [None if pd.isna(ag) else int(ag),
+                            None if pd.isna(ag) else dates[dix[day] - int(ag)]]
             # LAST two columns on every row (liquidity filter on the page): 20-day avg turnover cr, today's turnover cr
             t20v, tdv = extra["t20cr"].at[day, sym], extra["tdcr"].at[day, sym]
             row += [None if pd.isna(t20v) else round(float(t20v), 1), None if pd.isna(tdv) else round(float(tdv), 1)]
