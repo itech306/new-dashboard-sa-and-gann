@@ -1380,15 +1380,20 @@ function wlDemo(){var NM="RELIANCE TCS HDFCBANK INFY ICICIBANK SBIN BHARTIARTL I
   var l=cl[cl.length-1],ba=0;for(i=bd.length-50;i<bd.length;i++)ba+=bd[i];ba/=50;var k=2/51,e=cl[0];for(i=1;i<cl.length;i++)e=cl[i]*k+e*(1-k);
   out.push({s:s,c:+l.toFixed(2),m1:+((l/av(25)-1)*100).toFixed(2),m3:+((l/av(66)-1)*100).toFixed(2),m6:+((l/av(126)-1)*100).toFixed(2),b:bd.slice(-3).map(function(x){return+x.toFixed(2)}),ba:+ba.toFixed(2),e50:l>e?1:0})});
  return{asof:LATEST||"",n:out.length,stocks:out,demo:true}}
-function wlPrep(j){WL=j;["m1","m3","m6"].forEach(function(k){j.stocks.filter(function(x){return x[k]!=null}).sort(function(a,b){return b[k]-a[k]}).forEach(function(x,i){x["r"+k]=i+1})});
- j.stocks.forEach(function(x){x.ttt=x.b.reduce(function(a,b){return a+b},0)/x.b.length;x.mxb=Math.max.apply(null,x.b)});
- var t=j.stocks.map(function(x){return x.ttt}).sort(function(a,b){return a-b});WL.tq=function(p){return t[Math.min(t.length-1,Math.floor(p*t.length))]}}
+function wlMk(r){var x={s:r[0],c:r[1],m1:r[2],m3:r[3],m6:r[4],r1:r[5],r3:r[6],r6:r[7],b:[r[8],r[9],r[10]],ba:r[11],e50:r[12]};x.rm1=x.r1;x.rm3=x.r3;x.rm6=x.r6;x.ttt=(r[8]+r[9]+r[10])/3;x.mxb=Math.max(r[8],r[9],r[10]);return x}
+function wlPrep(j){
+ if(j.days&&j.dates){WL=j;WL.demo=false;return}
+ /* old single-day format (stocks list) or demo: rank in the browser, same shape as the daily snapshots */
+ var st=j.stocks;["m1","m3","m6"].forEach(function(k){st.filter(function(x){return x[k]!=null}).sort(function(a,b){return b[k]-a[k]}).forEach(function(x,i){x["r"+k]=i+1})});
+ var rows=st.map(function(x){return[x.s,x.c,x.m1,x.m3,x.m6,x.rm1||x.r1||999,x.rm3||x.r3||999,x.rm6||x.r6||999,x.b[0],x.b[1],x.b[2],x.ba,x.e50]});
+ var t=st.map(function(x){return(x.b[0]+x.b[1]+x.b[2])/3}).sort(function(a,b){return a-b}),d=j.asof||LATEST||"9999-12-31",o={};
+ o[d]={n:st.length,q:[t[Math.floor(t.length*.5)],t[Math.floor(t.length*.25)]],s:rows};WL={dates:[d],days:o,demo:!!j.demo}}
 function wlLoad(){if(WLS!=="idle")return;WLS="load";
- fetch("watchlist_data.json",{cache:"no-cache"}).then(function(r){return r.ok?r.json():null}).then(function(j){wlPrep(j&&j.stocks&&j.stocks.length?j:wlDemo());WLS="ready";if(cur==="watchlist")wlPage()}).catch(function(){wlPrep(wlDemo());WLS="ready";if(cur==="watchlist")wlPage()})}
+ fetch("watchlist_data.json",{cache:"no-cache"}).then(function(r){return r.ok?r.json():null}).then(function(j){wlPrep(j&&((j.days&&j.dates&&j.dates.length)||(j.stocks&&j.stocks.length))?j:wlDemo());WLS="ready";if(cur==="watchlist")wlPage()}).catch(function(){wlPrep(wlDemo());WLS="ready";if(cur==="watchlist")wlPage()})}
 function wlTight(x){if(!(x.ttt<=+$("wl-ttt").value))return false;if($("wl-fc").checked&&x.ba!=null&&!(x.ttt<=+$("wl-k").value*x.ba))return false;if($("wl-fm").checked&&!(x.mxb<=+$("wl-mx").value))return false;if($("wl-fe").checked&&!x.e50)return false;return true}
 function wlIn(x,k){return x["r"+k]!=null&&x["r"+k]<=wlTop}
 function wlCnt(x){return(wlIn(x,"m1")?1:0)+(wlIn(x,"m3")?1:0)+(wlIn(x,"m6")?1:0)}
-function wlPool(t){return WL.stocks.filter(function(x){return t==="all"?wlCnt(x)>=1:wlIn(x,t)})}
+function wlPool(t){return WL.cur.filter(function(x){return t==="all"?wlCnt(x)>=1:wlIn(x,t)})}
 function wlF(v){return v==null?"–":(v>0?"+":"")+v.toFixed(1)+"%"}
 function wlBind(){if(wlInit)return;wlInit=true;
  $("wl-top").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;wlTop=+b.dataset.n;Array.prototype.forEach.call($("wl-top").children,function(x){x.setAttribute("aria-pressed",x===b)});wlPage()});
@@ -1402,11 +1407,13 @@ function wlBind(){if(wlInit)return;wlInit=true;
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(function(){m.textContent="Copied "+txt.split(",").length+" tickers (TradingView format)";$("wl-ta").hidden=true},man);else man()})}
 function wlPage(){var msg=$("wl-msg"),body=$("wl-body");
  if(WLS!=="ready"){body.hidden=true;msg.hidden=false;msg.textContent="Loading…";wlLoad();return}
- wlBind();body.hidden=false;msg.hidden=true;$("wl-demo").hidden=!WL.demo;
- $("wl-asof").textContent=(WL.asof?"As of "+WL.asof+", ":"")+WL.n+" liquid stocks.";
- var T=+$("wl-ttt").value,below=WL.stocks.filter(function(x){return x.ttt<=T}).length;
+ wlBind();var dl=WL.dates,dd=null;for(var q=dl.length-1;q>=0;q--)if(dl[q]<=ASOF||!ASOF){dd=dl[q];break}
+ if(!dd){body.hidden=true;msg.hidden=false;msg.textContent="No saved Watchlist Rank for "+ASOF+" or earlier. The earliest saved date is "+dl[0]+".";return}
+ body.hidden=false;msg.hidden=true;$("wl-demo").hidden=!WL.demo;var DY=WL.days[dd];WL.cur=DY.s.map(wlMk);
+ $("wl-asof").textContent="Results as of "+dd+(ASOF&&dd!==ASOF?" (nearest saved day on or before "+ASOF+")":"")+", "+DY.n+" liquid stocks.";
+ var T=+$("wl-ttt").value;
  $("wl-tv").textContent=T.toFixed(1)+"%";
- $("wl-cal").textContent="Universe median TTT "+WL.tq(.5).toFixed(2)+"%, bottom quarter "+WL.tq(.25).toFixed(2)+"%. At "+T.toFixed(1)+"% about "+Math.round(below/WL.stocks.length*100)+"% of stocks pass.";
+ $("wl-cal").textContent="Universe median TTT "+DY.q[0].toFixed(2)+"%, bottom quarter "+DY.q[1].toFixed(2)+"%. Pick a limit near the bottom-quarter value to keep only the quietest stocks.";
  Array.prototype.forEach.call($("wl-tabs").querySelectorAll("[data-t]"),function(b){var p=wlPool(b.dataset.t);b.setAttribute("aria-pressed",b.dataset.t===wlTab);b.querySelector(".cnt").textContent=" "+p.filter(wlTight).length+"/"+p.length});var pl=wlPool(wlTab);
  var only=$("wl-only").checked;wlRows=pl.map(function(x){return{x:x,t:wlTight(x)}});if(only)wlRows=wlRows.filter(function(r){return r.t});
 
@@ -1436,7 +1443,7 @@ function build(){var L=$("links");L.textContent="";
 function route(){var id=location.hash.slice(1)||"home";cur=id;document.body.classList.remove("open");
  Array.prototype.forEach.call(document.querySelectorAll(".item"),function(a){a.classList.toggle("on",a.dataset.id===id)});var grp=id==="home"?"":id==="monitor"?"monitor":(id==="tools-sector"||id==="tools-setups"||id==="tools-caps"||id==="circuit-changes")?"tools":((id.indexOf("gann")===0||NOGRP[id])?"gann":"scr");Array.prototype.forEach.call(document.querySelectorAll("[data-g]"),function(a){a.classList.toggle("on",a.dataset.g===grp)});
  var sid=id.replace("-","_"),isS=!!SCI[sid],isG=id==="gann-both";
- $("v-home").hidden=id!=="home";$("v-monitor").hidden=id!=="monitor";$("v-scr").hidden=!isS;$("v-gann").hidden=!isG;$("v-gap").hidden=id!=="gann-gap";$("v-cc").hidden=id!=="circuit-changes";$("v-sr").hidden=id!=="sector-rotation";$("v-ms").hidden=id!=="mswings";$("v-tools").hidden=id!=="tools-sector";$("v-setups").hidden=id!=="tools-setups";$("v-caps").hidden=id!=="tools-caps";$("v-wl").hidden=id!=="watchlist";fcNotes();$("dpbar").hidden=!(isS||isG||id==="gann-gap"||id==="circuit-changes"||id==="tools-sector"||id==="sector-rotation"||id==="mswings");$("dlg").hidden=!(isS||isG||id==="gann-gap");var dl=dlist();$("dp-i").value=ASOF;$("dp-i").min=dl[0]||"";$("dp-i").max=LATEST;$("dp-note").textContent=ASOF!==LATEST?(D&&D.demo?"Demo data: every date shows different sample stocks.":"Past date. Gann and Gap Up come from that day’s saved snapshot; Max Return = best price since then vs that day’s close."):"Latest data.";if(id==="mswings"&&ASOF!==LATEST&&!(D&&D.demo))$("dp-note").textContent="Past date. Mswings is recalculated as of that day’s close from the saved daily snapshots.";
+ $("v-home").hidden=id!=="home";$("v-monitor").hidden=id!=="monitor";$("v-scr").hidden=!isS;$("v-gann").hidden=!isG;$("v-gap").hidden=id!=="gann-gap";$("v-cc").hidden=id!=="circuit-changes";$("v-sr").hidden=id!=="sector-rotation";$("v-ms").hidden=id!=="mswings";$("v-tools").hidden=id!=="tools-sector";$("v-setups").hidden=id!=="tools-setups";$("v-caps").hidden=id!=="tools-caps";$("v-wl").hidden=id!=="watchlist";fcNotes();$("dpbar").hidden=!(isS||isG||id==="gann-gap"||id==="circuit-changes"||id==="tools-sector"||id==="sector-rotation"||id==="mswings"||id==="watchlist");$("dlg").hidden=!(isS||isG||id==="gann-gap");var dl=dlist();$("dp-i").value=ASOF;$("dp-i").min=dl[0]||"";$("dp-i").max=LATEST;$("dp-note").textContent=ASOF!==LATEST?(D&&D.demo?"Demo data: every date shows different sample stocks.":"Past date. Gann and Gap Up come from that day’s saved snapshot; Max Return = best price since then vs that day’s close."):"Latest data.";if(id==="watchlist"&&ASOF!==LATEST)$("dp-note").textContent="Past date. Watchlist Rank shows that day\u2019s saved snapshot (ranks and TTT as of that day\u2019s close).";if(id==="mswings"&&ASOF!==LATEST&&!(D&&D.demo))$("dp-note").textContent="Past date. Mswings is recalculated as of that day’s close from the saved daily snapshots.";
  if(isS){if(!SCI[sid]||!D)return;if(SCI[sid].def==="d"||BRS[sid])per="d";else if(per==="d")per="w";q="";$("sc-q").value="";ind="";sg="";shown=40;scr(sid)}
  if(isG)gann("both");if(id==="gann-gap")gapup();if(id==="circuit-changes")circ();if(id==="sector-rotation")sr();if(id==="mswings")msw();if(id==="tools-sector")tools();if(id==="tools-setups")setupsPage();if(id==="tools-caps")capsPage();if(id==="watchlist")wlPage();window.scrollTo(0,0)}
 function boot(){applyTG();LATEST=D.updated;if(!ASOF||ASOF>LATEST)ASOF=LATEST;build();route();loadSetups();loadCaps()}
