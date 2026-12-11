@@ -258,3 +258,13 @@ Free TradingView embed NSE symbols support nahi karta (AAPL dikhata tha), isliye
 - Mswings ke **Industry / Subgroup / Cap** toggle me teesra option **Cap** hai. Groups: Large cap, Mid cap, Small cap, **Mid + Small cap** (MidSmallcap 400) aur Other.
 - Cap `cap_map.csv` se aata hai (upar Cap Performance wala section). `mswings.py` har stock ke record me aakhri field `cap` (L / M / S / O) likhta hai; purane date snapshots me cap latest file se judta hai.
 - IPO stocks Cap view me apne cap group me hi ginte hain (alag IPO group nahi), IPO badge ke saath.
+
+
+## Watchlist Rank (Screener menu): Bonde ka momentum watchlist + TTT tightness
+
+- Page: **Screener > Watchlist Rank** (MB / PB ke saath, `index.html` me hi, data `watchlist_data.json`, `watchlist.py` roz `update.py` se chalta hai). Workflow me koi badlav nahi.
+- Rank: 1M = close / avg(close, 25), 3M = close / avg(close, 66), 6M = close / avg(close, 126). Poore liquid universe (10-din avg turnover > 10 cr, price > 10) me rank hota hai, har list ke top 25 / 30 (page par 20 / 25 / 30 / 50).
+- Tightness = **TTT** (Pine "TTT - 3 Day Avg Body %"): pichle 3 poore din ke |close - open| / open x 100 ka average. Default "tight" = TTT <= 1.5%. Slider ke neeche universe ka median / bottom-quarter TTT dikhta hai, usse threshold calibrate karo.
+- Extra checks (on/off): TTT <= 0.6 x stock ka apna 50-din avg body, koi ek din ki body 2.5% se badi na ho, close 50 EMA ke upar.
+- Tabs: **All** (default: jo stock 1M, 3M ya 6M ke top N me hai wo sab ek table me, teeno % aur teeno rank saath), **1M**, **3M**, **6M** (sirf us list ke top N, us list ke rank se). Default order: jo zyada lists me, phir best rank. TTT header par click karo: pehle sabse tight, dobara click karo to ulta. "Copy tickers" tight stocks ko `NSE:SYMBOL,...` format me copy karta hai (TradingView import).
+- Pine me [1] aaj ka chalta bar chhodta hai; EOD file me aaj ka bar poora hota hai, isliye yaha aakhri 3 bars lete hain. Kal subah Pine ka TTT yehi value dikhayega.

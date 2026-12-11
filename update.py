@@ -33,6 +33,7 @@ import caps
 import mswings
 import screeners
 import setups
+import watchlist
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, "data.json")
@@ -44,6 +45,7 @@ MSWINGS_OUT = os.path.join(HERE, "mswings_data.json")
 SETUPS_OUT = os.path.join(HERE, "setups_data.json")
 CAP_MAP = os.path.join(HERE, "cap_map.csv")         # Symbol,Cap (L/M/S): Nifty 100 / Midcap 150 / Smallcap 250 (NSE se mahine me ek baar refresh)
 CAP_OUT = os.path.join(HERE, "cap_data.json")
+WATCHLIST_OUT = os.path.join(HERE, "watchlist_data.json")
 LISTING = os.path.join(HERE, "listing_dates.csv")   # NSE EQUITY_L.csv se: symbol,listing_date
 LISTING_URL = "https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv"
 FO_CSV = os.path.join(HERE, "fo_list.csv")          # NSE F&O underlyings: symbol
@@ -327,6 +329,14 @@ def main():
         import traceback
         traceback.print_exc()
         print(f"::warning::setups_data.json update nahi hua: {e}")
+
+    # Watchlist Rank (1M / 3M / 6M momentum + TTT tightness): alag try
+    try:
+        watchlist.run(hist, SECTORS, WATCHLIST_OUT)
+    except Exception as e:  # noqa: BLE001
+        import traceback
+        traceback.print_exc()
+        print(f"::warning::watchlist_data.json update nahi hua: {e}")
 
     # Cap Performance (Large / Mid / Small): alag try
     try:
