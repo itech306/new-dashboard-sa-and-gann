@@ -47,8 +47,8 @@ jobs:
           git add gann_data.json || true
           git add setups_data.json || true
           git add mswings_data.json || true
+          git add breadth_data.json || true
           git add cap_data.json || true
-          git add watchlist_data.json || true
           git add cap_map.csv || true
           git add -A mswings_history || true
           git add -A gann_history || true
