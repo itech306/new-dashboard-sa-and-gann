@@ -260,13 +260,14 @@ Free TradingView embed NSE symbols support nahi karta (AAPL dikhata tha), isliye
 - IPO stocks Cap view me apne cap group me hi ginte hain (alag IPO group nahi), IPO badge ke saath.
 
 
-## Watchlist Rank (Screener menu): Bonde ka momentum watchlist + TTT tightness
+## Industry / Subgroup breadth heatmap (Sector Rotation page)
 
-- Page: **Screener > Watchlist Rank** (MB / PB ke saath, `index.html` me hi, data `watchlist_data.json`, `watchlist.py` roz `update.py` se chalta hai). Workflow me koi badlav nahi.
-- Rank: 1M = close / avg(close, 25), 3M = close / avg(close, 66), 6M = close / avg(close, 126). Poore liquid universe (10-din avg turnover > 10 cr, price > 10) me rank hota hai, har list ke top 25 / 30 (page par 20 / 25 / 30 / 50).
-- Tightness = **TTT** (Pine "TTT - 3 Day Avg Body %"): pichle 3 poore din ke |close - open| / open x 100 ka average. Default "tight" = TTT <= 1.5%. Slider ke neeche universe ka median / bottom-quarter TTT dikhta hai, usse threshold calibrate karo.
-- Extra checks (on/off): TTT <= 0.6 x stock ka apna 50-din avg body, koi ek din ki body 2.5% se badi na ho, close 50 EMA ke upar.
-- Tabs: **All** (default: jo stock 1M, 3M ya 6M ke top N me hai wo sab ek table me, teeno % aur teeno rank saath), **1M**, **3M**, **6M** (sirf us list ke top N, us list ke rank se). Default order: jo zyada lists me, phir best rank. TTT header par click karo: pehle sabse tight, dobara click karo to ulta. "Copy tickers" tight stocks ko `NSE:SYMBOL,...` format me copy karta hai (TradingView import).
-- Pine me [1] aaj ka chalta bar chhodta hai; EOD file me aaj ka bar poora hota hai, isliye yaha aakhri 3 bars lete hain. Kal subah Pine ka TTT yehi value dikhayega.
+- **Sector & Group Movers > Sector Rotation** ke upar naya **Breadth heatmap** hai. Har Industry / Subgroup ke liye: kitne % stocks ne **4%+ (close to close)** ka din diya **aaj (1D), pichle 5D, 10D, 20D** me. Industry / Subgroup toggle upar wala hi chalta hai.
+- Columns: Stocks, Today (count + %), 5D, 10D, 20D, Status, Top movers. 25%+ bold aur dark green. Header par click = sort. Row par click = us group ke stocks (last 5 din wale pehle) + Copy tickers.
+- **Status:** Fresh = 5D share 15%+ aur din 6 se 20 ke share ka 1.5x; Cooling = din 6-20 me 25%+ tha par last 5 din me aadhe se kam; Hot = 5D share 25%+.
+- **Mover limit** (default 4%) aur **minimum stocks** (default 3+) page par badal sakte ho. Chhote group (jaise 2 stock) me 1 mover = 50% jhootha lagta hai, isliye min stocks filter hai.
+- Data: `breadth.py` -> `breadth_data.json` (har stock ka last 70 trading din ka 1-din % change, split/bonus adjusted), `update.py` roz banata hai. Liquidity filter latest turnover par lagta hai. Date picker se purani date par bhi chalta hai (21 din ka history chahiye). File na ho to demo numbers dikhte hain.
 
-- **Results as of (date picker):** upar ka date picker is page par bhi chalta hai. `watchlist.py` pichle 100 trading din ke snapshots `watchlist_data.json` me rakhta hai (sirf wahi stocks jo us din 1M / 3M / 6M me se kisi ke top 50 me the, isliye file ~1 MB). Date badalne par us din ke rank aur TTT dikhte hain. Purani (single-day) `watchlist_data.json` bhi page padh leta hai, par date picker tab hi chalega jab naya `watchlist.py` ek baar chal chuka ho. `DAYS` ko `gann.SNAP_DAYS` jitna rakho.
+## Watchlist Rank hata diya
+
+- **Screener > Watchlist Rank** page aur `watchlist.py` hata diye (update.py, workflow aur index.html se bhi). Repo me purani `watchlist_data.json` ho to use delete kar do.
