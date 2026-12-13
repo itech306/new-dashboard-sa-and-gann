@@ -31,6 +31,7 @@ from sa_logic import enrich
 import gann
 import caps
 import mswings
+import persist
 import breadth
 import screeners
 import setups
@@ -44,6 +45,7 @@ GANN_OUT = os.path.join(HERE, "gann_data.json")
 MSWINGS_OUT = os.path.join(HERE, "mswings_data.json")
 BREADTH_OUT = os.path.join(HERE, "breadth_data.json")
 SETUPS_OUT = os.path.join(HERE, "setups_data.json")
+PERSIST_OUT = os.path.join(HERE, "persist_data.json")
 CAP_MAP = os.path.join(HERE, "cap_map.csv")         # Symbol,Cap (L/M/S): Nifty 100 / Midcap 150 / Smallcap 250 (NSE se mahine me ek baar refresh)
 CAP_OUT = os.path.join(HERE, "cap_data.json")
 LISTING = os.path.join(HERE, "listing_dates.csv")   # NSE EQUITY_L.csv se: symbol,listing_date
@@ -353,6 +355,14 @@ def main():
         import traceback
         traceback.print_exc()
         print(f"::warning::mswings_data.json nahi bana: {e}")
+
+    # Persistent Momentum (CountTrue(c>c1, N) for 504/252/126/...): alag try, baaki pages ko na rokey
+    try:
+        persist.run(hist, SECTORS, PERSIST_OUT, CAP_MAP)
+    except Exception as e:  # noqa: BLE001
+        import traceback
+        traceback.print_exc()
+        print(f"::warning::persist_data.json nahi bana: {e}")
 
     # screeners: har run me dobara (sector_map.csv badli ho to naya mapping bhi lag jaye)
     # Strong Sector / Gann me dikkat aaye to bhi market monitor (data.json) ka kaam na rukey

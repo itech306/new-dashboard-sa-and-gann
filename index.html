@@ -312,6 +312,13 @@ table.ms tr.det>td{max-width:none;min-width:0;position:static;text-align:left;pa
 .mscr{font-size:13px;color:var(--mut)}.mscr summary{cursor:pointer;color:var(--fg);font-weight:600}.mscr .b{display:flex;flex-direction:column;gap:8px;margin-top:8px}
 .mscr code{font-family:var(--mono);font-size:12px;color:var(--fg);background:var(--bg2);padding:2px 6px;border-radius:6px;overflow-wrap:anywhere}
 .mscr .th{display:flex;flex-wrap:wrap;gap:8px 16px}.mscr .th label{display:flex;flex-direction:column;gap:3px}.mscr .th input{width:84px;font:inherit;font-family:var(--mono);font-size:13px;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--fg)}
+
+/* Persistent Momentum */
+table.pm th[data-k]{cursor:pointer;user-select:none}table.pm th[data-k]:hover{color:var(--fg)}
+table.pm th.on{color:var(--acc)}table.pm th .ar{margin-left:4px}
+table.pm td.hm small{display:block;font-size:10px;color:var(--mut);line-height:1.1}
+table.pm td.hm.na{color:var(--mut)}
+table.pm .cp{font-size:10px;font-weight:600;padding:0 5px;border-radius:4px;border:1px solid var(--line);color:var(--mut);margin-left:6px}
 </style></head><body>
 <div class="aurora"></div>
 <div class="app">
@@ -466,6 +473,13 @@ table.ms tr.det>td{max-width:none;min-width:0;position:static;text-align:left;pa
     <section class="panel"><div class="ph"><h2 id="cc-h"></h2><div class="tools"><input type="search" id="cc-q" placeholder="Search stock"><button class="more" data-act="copy">📋 Copy all</button><button class="more" data-act="save">💾 Save group</button></div></div>
     <div class="tbl"><table><thead><tr><th>Stock</th><th>Group</th><th>Changed on</th><th class="r">Old band</th><th class="r">New band</th><th>Change</th></tr></thead><tbody id="cc-rows"></tbody></table></div>
     <div class="demo" id="cc-demo"></div></section>
+  </div>
+  <div class="view" id="v-pm" hidden>
+    <div class="vh"><div><h1>Persistent Momentum</h1><p id="pm-d">How many days each stock closed above its previous close in the last 504, 252, 126, 60, 40, 20, 10 and 5 trading days (CountTrue close &gt; previous close). Click any column heading to sort; Shift+click adds a second sort. Score is the average up-day share of the long windows (50 is a coin flip).</p></div><div class="tools"><div class="seg" id="pm-mode"></div><div class="seg" id="pm-cap"></div></div></div>
+    <section class="panel"><div class="ph"><h2 id="pm-h"></h2><div class="tools"><select id="pm-ind" aria-label="Industry"></select><label class="tgp"><span class="tl">20d turnover &ge; (cr)</span><input id="pm-liq" type="number" min="0" step="1" value="10" style="width:70px"></label><input type="search" id="pm-q" placeholder="Search stock or sector"><button class="more" data-act="copy">📋 Copy all</button><button class="more" data-act="save">💾 Save group</button></div></div>
+    <div class="tbl" style="max-height:74vh;overflow:auto"><table class="sr pm"><thead id="pm-head"></thead><tbody id="pm-rows"></tbody></table></div>
+    <div class="gpf"><button class="more" id="pm-more" type="button" hidden>Show 100 more</button><span class="sub" id="pm-asof"></span></div>
+    <div class="demo" id="pm-demo" hidden></div></section>
   </div>
   <div class="view" id="v-gann" hidden>
     <div class="vh"><div><h1 id="g-t"></h1><p id="g-d"></p></div><div class="tools"><div class="seg" id="g-top"></div><div class="seg" id="g-win"></div><div class="seg" id="g-str"></div><div class="seg" id="g-fw" title="Upcoming hits: +1 = next trading day, +2 = the day after"></div><div class="seg" id="g-bo" title="Both only = stocks that have a 369 hit and a Price-to-Time hit"></div><div class="seg" id="g-mode"></div><div class="seg" id="g-cal"></div><div class="seg" id="g-mx"></div><label class="tgp"><span class="tl">ADR % ≥</span><input id="g-adr" type="number" step="0.1" style="width:64px"></label><label class="tgp"><span class="tl">Close &gt; ₹</span><input id="g-c1" type="number" step="1" min="0" placeholder="any" style="width:72px"></label><label class="tgp"><span class="tl">Close &lt; ₹</span><input id="g-c2" type="number" step="1" min="0" placeholder="any" style="width:72px"></label><span class="lqh"></span><div class="tgp"><span class="tl">F&amp;O</span><div class="seg" id="g-fo"></div></div><div class="tgp"><span class="tl">2% / 5% circuit</span><div class="seg" id="g-cb"></div></div><div class="tgp"><span class="tl" title="Stocks with a red / orange / purple / yellow dot are shown first (red, then orange, purple, yellow)">Dot stocks</span><div class="seg" id="g-dp"></div></div><div class="tgp" id="g-upw"><span class="tl" title="Exclude stocks that were up more than X% on each of the 2 sessions before the signal day (day-1 and day-2)">2 days up in a row</span><div class="seg" id="g-up"></div><label class="tgp"><span class="tl">&gt;</span><input id="g-upt" type="number" step="0.5" min="0" style="width:56px"><span class="tl">%</span></label></div><button class="more" id="wl-btn" type="button">📋 My stock list</button></div></div>
@@ -1208,6 +1222,51 @@ function circ(){segBtns($("cc-win"),[["7","7 days"],["30","30 days"],["90","90 d
   var up=brank(o.to)>brank(o.from),s=document.createElement("td"),ch=document.createElement("span");ch.className="chip";ch.style.setProperty("--k",up?"var(--up)":"var(--dn)");ch.textContent=(up?"\u2191 Increased":"\u2193 Decreased")+" "+bname(o.from)+" \u2192 "+bname(o.to);s.appendChild(ch);tr.appendChild(s);tb.appendChild(tr)});
  if(!r.length){var e=document.createElement("tr"),ce=td("No circuit changes in this window.","sub");ce.colSpan=6;e.appendChild(ce);tb.appendChild(e)}
  $("cc-demo").hidden=false;$("cc-demo").textContent=D&&D.demo?"Demo: these changes are sample data.":"Changes are tracked by comparing each day\u2019s NSE price band file with the previous one. The list stays empty until the daily update has run on two different days and at least one band actually changed; older changes are not available."}
+/* Persistent Momentum: sortable table of CountTrue(close > previous close, N) per stock. Data: persist_data.json (persist.py). */
+var PMD=null,pmState="idle",pmMode="n",pmCap="",pmSort=[{k:0,d:-1}],pmShown=100,pmWired=false;
+var PMS=[["FICO",292,null,84,41,26,14,8,5],["RSG",284,157,80,41,27,14,6,4],["CVLT",296,157,71,33,21,11,6,4],["IRM",288,155,83,41,27,14,6,4],["MCK",278,154,76,38,29,13,6,4],["TRV",279,153,76,40,28,15,7,3],["HIG",291,153,78,39,26,13,4,3],["NOW",290,153,74,35,23,12,6,4]];
+function pmLoad(){if(pmState!=="idle")return;pmState="loading";
+ fetch("persist_data.json",{cache:"no-cache"}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.rows&&j.meta){PMD=j;pmState="ready"}else pmState="error";if(cur==="persistent-momentum")pmPage()}).catch(function(){pmState="error";if(cur==="persistent-momentum")pmPage()})}
+function pmHeat(p){var t=Math.max(-1,Math.min(1,(p-52)/10));return t>=0?"color-mix(in srgb,var(--up) "+Math.round(t*32)+"%,transparent)":"color-mix(in srgb,var(--dn) "+Math.round(-t*32)+"%,transparent)"}
+function pmRows(){var W,R;
+ if(PMD){var X={};PMD.meta.cols.forEach(function(c,i){X[c]=i});W=PMD.meta.windows;
+  R=PMD.rows.map(function(r){return{s:r[X.sym],ind:r[X.ind]||"",sub:r[X.sub]||"",cap:r[X.cap],cl:r[X.close],ret:r[X.ret1y],v20:r[X.v20],c:W.map(function(w){return r[X["c"+w]]}),sc:r[X.score],rk:r[X.rank]}})}
+ else{W=[504,252,126,60,40,20,10,5];R=PMS.map(function(r){var c=r.slice(1),s=0,n=0;c.forEach(function(v,i){if(v!=null){s+=v/W[i]*100;n++}});return{s:r[0],ind:"",sub:"",cap:"",cl:null,ret:null,v20:null,c:c,sc:s/n,rk:null}})}
+ return{W:W,R:R}}
+function pmPage(){
+ if(pmState==="idle")pmLoad();
+ var d=pmRows(),W=d.W,R=d.R,demo=!PMD;
+ if(!pmWired){pmWired=true;
+  $("pm-q").addEventListener("input",function(){pmShown=100;pmPage()});$("pm-ind").addEventListener("change",function(){pmShown=100;pmPage()});$("pm-liq").addEventListener("input",function(){pmShown=100;pmPage()});
+  $("pm-more").onclick=function(){pmShown+=100;pmPage()};
+  $("pm-head").addEventListener("click",function(e){var th=e.target.closest("th");if(!th||th.dataset.k==null)return;var k=+th.dataset.k,i=pmSort.findIndex(function(s){return s.k===k});
+   if(e.shiftKey){if(i>=0)pmSort[i].d*=-1;else pmSort.push({k:k,d:k===-1?1:-1})}else{pmSort=[{k:k,d:i===0?-pmSort[0].d:(k===-1?1:-1)}]}pmShown=100;pmPage()})}
+ segBtns($("pm-mode"),[["n","Days"],["p","%"]],pmMode,function(v){pmMode=v;pmPage()});
+ segBtns($("pm-cap"),[["","All caps"],["L","Large"],["M","Mid"],["S","Small"],["O","Other"]],pmCap,function(v){pmCap=v;pmShown=100;pmPage()});
+ var sel=$("pm-ind"),inds=[],seen={};R.forEach(function(r){if(r.ind&&!seen[r.ind]){seen[r.ind]=1;inds.push(r.ind)}});inds.sort();var cv=sel.value;
+ if(sel.options.length!==inds.length+1){sel.textContent="";var o=document.createElement("option");o.value="";o.textContent="All industries";sel.appendChild(o);inds.forEach(function(n){var p=document.createElement("option");p.value=n;p.textContent=n;sel.appendChild(p)});sel.value=cv}
+ $("pm-liq").disabled=demo;$("pm-ind").disabled=demo;
+ var ql=$("pm-q").value.toLowerCase(),ind=sel.value,liq=parseFloat($("pm-liq").value)||0;
+ var f=R.filter(function(r){return(!pmCap||r.cap===pmCap)&&(!ind||r.ind===ind)&&(!liq||demo||(r.v20!=null&&r.v20>=liq))&&(!ql||(r.s+" "+r.ind+" "+r.sub).toLowerCase().indexOf(ql)>=0)});
+ var val=function(r,k){return k===-1?r.s:k===W.length?r.sc:(r.c[k]==null?null:r.c[k]/W[k])};
+ f.sort(function(a,b){for(var i=0;i<pmSort.length;i++){var s=pmSort[i],x=val(a,s.k),y=val(b,s.k);if(x==null&&y==null)continue;if(x==null)return 1;if(y==null)return-1;if(x!==y)return(x<y?-1:1)*s.d}return a.s<b.s?-1:1});
+ var hd=$("pm-head");hd.textContent="";var hr=document.createElement("tr");
+ function th(t,k,r){var e=document.createElement("th");e.textContent=t;e.dataset.k=k;if(r)e.className="r";var i=pmSort.findIndex(function(s){return s.k===k});if(i>=0){e.classList.add("on");var a=document.createElement("span");a.className="ar";a.textContent=(pmSort[i].d<0?"▼":"▲")+(pmSort.length>1?(i+1):"");e.appendChild(a)}hr.appendChild(e)}
+ th("Stock",-1);W.forEach(function(w,i){th("P"+w,i,1)});th("Score",W.length,1);if(!demo){var g=document.createElement("th");g.textContent="Rank";g.className="r";g.style.cursor="default";hr.appendChild(g);var c1=document.createElement("th");c1.textContent="Close";c1.className="r";c1.style.cursor="default";hr.appendChild(c1);var c2=document.createElement("th");c2.textContent="1Y";c2.className="r";c2.style.cursor="default";hr.appendChild(c2)}
+ hd.appendChild(hr);
+ $("pm-h").textContent=f.length+" stocks";xRe();LIST=f.map(function(r){return r.s});LN="Persistent Momentum";
+ var tb=$("pm-rows");tb.textContent="";
+ f.slice(0,pmShown).forEach(function(r){var tr=document.createElement("tr"),c=document.createElement("td");c.appendChild(tv(r.s));
+  if(r.cap&&r.cap!=="O"){var cp=document.createElement("span");cp.className="cp";cp.textContent={L:"Large",M:"Mid",S:"Small"}[r.cap];c.appendChild(cp)}
+  if(r.ind){var sb=document.createElement("div");sb.className="sub";sb.textContent=r.ind+(r.sub?" · "+r.sub:"");c.appendChild(sb)}
+  tr.appendChild(c);
+  r.c.forEach(function(v,i){var t=document.createElement("td");if(v==null){t.className="r num hm na";t.textContent="–"}else{var p=v/W[i]*100;t.className="r num hm";t.style.background=pmHeat(p);t.textContent=pmMode==="n"?v:p.toFixed(1);if(pmMode==="n"){var sm=document.createElement("small");sm.textContent=p.toFixed(0)+"%";t.appendChild(sm)}}tr.appendChild(t)});
+  var st=td(r.sc==null?"–":r.sc.toFixed(1),"r num");st.style.fontWeight="700";tr.appendChild(st);
+  if(!demo){tr.appendChild(td(r.rk==null?"–":r.rk,"r num"));tr.appendChild(td(r.cl==null?"–":r.cl.toLocaleString("en-IN"),"r num"));tr.appendChild(td(r.ret==null?"–":(r.ret>=0?"+":"")+Math.round(r.ret)+"%","r num "+(r.ret==null?"":r.ret>=0?"pos":"neg")))}
+  tb.appendChild(tr)});
+ if(!f.length){var e=document.createElement("tr"),ce=td(pmState==="loading"?"Loading...":"No stocks match these filters.","sub");ce.colSpan=W.length+5;e.appendChild(ce);tb.appendChild(e)}
+ $("pm-more").hidden=f.length<=pmShown;$("pm-asof").textContent=PMD?"As of "+fd(PMD.meta.asof)+" · "+PMD.meta.n+" stocks. A window shows – when the stock has fewer than N+1 trading days of data.":"";
+ $("pm-demo").hidden=!demo;$("pm-demo").textContent=demo?"Demo: these 8 rows are copied from a Telechart screenshot (US stocks). persist_data.json is created by the daily update; run “Daily EOD update” once in GitHub Actions and refresh.":""}
 /* Sector Rotation: which Industry / Subgroup is gaining or losing share of the group-mover stocks
    (20% in 5 Days, 13% in 5 Days, 13% in a Week = same data as Group Movers), week by week.
    Weekly windows end on the selected date. Recent = last 2 weeks, Before = the weeks ahead of that. */
@@ -1409,15 +1468,15 @@ function build(){var L=$("links");L.textContent="";
  function dd(label,g){var d=document.createElement("div");d.className="dd";var b=document.createElement("button");b.className="nl";b.dataset.g=g;b.setAttribute("aria-haspopup","true");b.setAttribute("aria-expanded","false");b.appendChild(document.createTextNode(label+" "));var c=document.createElement("span");c.className="car";c.textContent="▾";b.appendChild(c);var mn=document.createElement("div");mn.className="menu";d.appendChild(b);d.appendChild(mn);L.appendChild(d);return mn}
  var s=dd("Sector & Group Movers","scr");item(s,"sector-rotation","ROT","Sector Rotation","#f0b429",srBadge());item(s,"mswings","MS","Mswings","#34d3bb","");SC.forEach(function(x){if(NOGRP[x.id])return;item(s,x.id.replace("_","-"),x.ic,x.n,x.k,inWin(x.id,x.def==="d"?"d":"w").length)});
  if(!G&&!GR)G=gsample();var g=dd("Screener","gann");
- item(g,"gann-both","P·T+369","369 + Price-to-Time","#4ad6a7",gcB());item(g,"gann-gap","GAP","Gap Up","#f0b429",gpRows("").length);item(g,"mb","MB","MB","#ff6fae",inWin("mb","d").length);item(g,"pb","PB","PB","#4ad6a7",inWin("pb","d").length);item(g,"rb","RB","RB (Repeat Burst)","#ff8a5c",inWin("rb","d").map(rbF).filter(Boolean).length);item(g,"dep","DE","Delayed EP","#f472b6",inWin("dep","d").length);item(g,"rev","RV","Reversal","#a3e635",inWin("rev","d").length);
+ item(g,"gann-both","P·T+369","369 + Price-to-Time","#4ad6a7",gcB());item(g,"gann-gap","GAP","Gap Up","#f0b429",gpRows("").length);item(g,"mb","MB","MB","#ff6fae",inWin("mb","d").length);item(g,"pb","PB","PB","#4ad6a7",inWin("pb","d").length);item(g,"rb","RB","RB (Repeat Burst)","#ff8a5c",inWin("rb","d").map(rbF).filter(Boolean).length);item(g,"dep","DE","Delayed EP","#f472b6",inWin("dep","d").length);item(g,"rev","RV","Reversal","#a3e635",inWin("rev","d").length);item(g,"persistent-momentum","PM","Persistent Momentum","#3cc2b3","");
  var t=dd("Tools","tools");item(t,"tools-sector","MAP","Sector Mapping","#8f9bff",tlRows().length);item(t,"tools-setups","SET","Setups to Focus","#f0b429",stTodayCount());item(t,"tools-caps","CAP","Cap Performance","#4ad6a7","");item(t,"circuit-changes","%","Circuit Changes","#ff8a5c",ccRows().length)}
 function route(){var id=location.hash.slice(1)||"home";cur=id;document.body.classList.remove("open");
- Array.prototype.forEach.call(document.querySelectorAll(".item"),function(a){a.classList.toggle("on",a.dataset.id===id)});var grp=id==="home"?"":id==="monitor"?"monitor":(id==="tools-sector"||id==="tools-setups"||id==="tools-caps"||id==="circuit-changes")?"tools":((id.indexOf("gann")===0||NOGRP[id])?"gann":"scr");Array.prototype.forEach.call(document.querySelectorAll("[data-g]"),function(a){a.classList.toggle("on",a.dataset.g===grp)});
+ Array.prototype.forEach.call(document.querySelectorAll(".item"),function(a){a.classList.toggle("on",a.dataset.id===id)});var grp=id==="home"?"":id==="monitor"?"monitor":(id==="tools-sector"||id==="tools-setups"||id==="tools-caps"||id==="circuit-changes")?"tools":((id.indexOf("gann")===0||NOGRP[id]||id==="persistent-momentum")?"gann":"scr");Array.prototype.forEach.call(document.querySelectorAll("[data-g]"),function(a){a.classList.toggle("on",a.dataset.g===grp)});
  var sid=id.replace("-","_"),isS=!!SCI[sid],isG=id==="gann-both";
- $("v-home").hidden=id!=="home";$("v-monitor").hidden=id!=="monitor";$("v-scr").hidden=!isS;$("v-gann").hidden=!isG;$("v-gap").hidden=id!=="gann-gap";$("v-cc").hidden=id!=="circuit-changes";$("v-sr").hidden=id!=="sector-rotation";$("v-ms").hidden=id!=="mswings";$("v-tools").hidden=id!=="tools-sector";$("v-setups").hidden=id!=="tools-setups";$("v-caps").hidden=id!=="tools-caps";fcNotes();$("dpbar").hidden=!(isS||isG||id==="gann-gap"||id==="circuit-changes"||id==="tools-sector"||id==="sector-rotation"||id==="mswings");$("dlg").hidden=!(isS||isG||id==="gann-gap");var dl=dlist();$("dp-i").value=ASOF;$("dp-i").min=dl[0]||"";$("dp-i").max=LATEST;$("dp-note").textContent=ASOF!==LATEST?(D&&D.demo?"Demo data: every date shows different sample stocks.":"Past date. Gann and Gap Up come from that day’s saved snapshot; Max Return = best price since then vs that day’s close."):"Latest data.";if(id==="mswings"&&ASOF!==LATEST&&!(D&&D.demo))$("dp-note").textContent="Past date. Mswings is recalculated as of that day’s close from the saved daily snapshots.";
+ $("v-home").hidden=id!=="home";$("v-monitor").hidden=id!=="monitor";$("v-scr").hidden=!isS;$("v-gann").hidden=!isG;$("v-gap").hidden=id!=="gann-gap";$("v-cc").hidden=id!=="circuit-changes";$("v-sr").hidden=id!=="sector-rotation";$("v-ms").hidden=id!=="mswings";$("v-tools").hidden=id!=="tools-sector";$("v-setups").hidden=id!=="tools-setups";$("v-caps").hidden=id!=="tools-caps";$("v-pm").hidden=id!=="persistent-momentum";fcNotes();$("dpbar").hidden=!(isS||isG||id==="gann-gap"||id==="circuit-changes"||id==="tools-sector"||id==="sector-rotation"||id==="mswings");$("dlg").hidden=!(isS||isG||id==="gann-gap");var dl=dlist();$("dp-i").value=ASOF;$("dp-i").min=dl[0]||"";$("dp-i").max=LATEST;$("dp-note").textContent=ASOF!==LATEST?(D&&D.demo?"Demo data: every date shows different sample stocks.":"Past date. Gann and Gap Up come from that day’s saved snapshot; Max Return = best price since then vs that day’s close."):"Latest data.";if(id==="mswings"&&ASOF!==LATEST&&!(D&&D.demo))$("dp-note").textContent="Past date. Mswings is recalculated as of that day’s close from the saved daily snapshots.";
  if(isS){if(!SCI[sid]||!D)return;if(SCI[sid].def==="d"||BRS[sid])per="d";else if(per==="d")per="w";q="";$("sc-q").value="";ind="";sg="";shown=40;scr(sid)}
- if(isG)gann("both");if(id==="gann-gap")gapup();if(id==="circuit-changes")circ();if(id==="sector-rotation")sr();if(id==="mswings")msw();if(id==="tools-sector")tools();if(id==="tools-setups")setupsPage();if(id==="tools-caps")capsPage();window.scrollTo(0,0)}
-function boot(){applyTG();LATEST=D.updated;if(!ASOF||ASOF>LATEST)ASOF=LATEST;build();route();loadSetups();loadCaps()}
+ if(isG)gann("both");if(id==="gann-gap")gapup();if(id==="circuit-changes")circ();if(id==="sector-rotation")sr();if(id==="mswings")msw();if(id==="tools-sector")tools();if(id==="tools-setups")setupsPage();if(id==="tools-caps")capsPage();if(id==="persistent-momentum")pmPage();window.scrollTo(0,0)}
+function boot(){applyTG();LATEST=D.updated;if(!ASOF||ASOF>LATEST)ASOF=LATEST;build();route();loadSetups();loadCaps();pmLoad()}
 $("sc-q").addEventListener("input",function(e){q=e.target.value;shown=40;scr(cur.replace("-","_"))});
 $("sc-head").addEventListener("click",function(e){var th=e.target.closest("th");if(!th)return;var k=th.dataset.k;if(k===sk)sd=-sd;else{sk=k;sd=(k==="p"||k==="c"||k==="t"||k==="mx")?-1:1}shown=40;scr(cur.replace("-","_"))});
 ["sc-c","sc-c2"].forEach(function(i){$(i).addEventListener("input",function(){shown=40;ind="";sg="";scr(cur.replace("-","_"))})});
